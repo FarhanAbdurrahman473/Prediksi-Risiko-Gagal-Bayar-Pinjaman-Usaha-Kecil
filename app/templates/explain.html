@@ -1,0 +1,59 @@
+{% set active='explain' %}{% set title='Penjelasan - SBA Loan Risk' %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-head">
+  <p class="eyebrow">Explainable AI</p>
+  <h1>Penjelasan Prediksi</h1>
+  <p class="lead">Lihat faktor yang mendorong prediksi naik/turun untuk satu pengajuan.</p>
+</section>
+<div class="two-col">
+  <div class="card">
+    <h3>Input Pengajuan</h3>
+    <form id="explain-form" class="form-grid">
+      <label>Model<select name="model"><option value="fnn">FNN</option><option value="tabnet">TabNet</option></select></label>
+      <label>State<input name="State" value="CA"></label>
+      <label>Bank State<input name="BankState" value="CA"></label>
+      <label>Sector<input name="Sector" value="72"></label>
+      <label>Term<input type="number" name="Term" value="84"></label>
+      <label>NoEmp<input type="number" name="NoEmp" value="5"></label>
+      <label>NewExist<select name="NewExist"><option>Existing</option><option>New</option><option>Unknown</option></select></label>
+      <label>CreateJob<input type="number" name="CreateJob" value="0"></label>
+      <label>RetainedJob<input type="number" name="RetainedJob" value="5"></label>
+      <label>IsFranchise<select name="IsFranchise"><option value="0">0</option><option value="1">1</option></select></label>
+      <label>UrbanRural<select name="UrbanRural"><option>Urban</option><option>Rural</option><option>Unknown</option></select></label>
+      <label>RevLineCr<select name="RevLineCr"><option>N</option><option>Y</option><option>Unknown</option></select></label>
+      <label>LowDoc<select name="LowDoc"><option>N</option><option>Y</option><option>Unknown</option></select></label>
+      <label>GrAppv<input type="number" name="GrAppv" value="100000"></label>
+      <label>SBA_Appv<input type="number" name="SBA_Appv" value="80000"></label>
+      <label>SBA_Portion<input type="number" step="0.01" name="SBA_Portion" value="0.8"></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Jelaskan</button></div>
+    </form>
+    <p id="exp-error" class="error"></p>
+  </div>
+  <div class="card">
+    <h3>Kontribusi Fitur</h3>
+    <p class="muted small">Nilai positif mendorong risiko gagal bayar (CHGOFF) naik; nilai negatif menurunkan risiko.</p>
+    <canvas id="shapChart" height="320"></canvas>
+    <p id="exp-note" class="muted small"></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let chart;
+document.getElementById('explain-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const err=document.getElementById('exp-error'); err.textContent='';
+  try{
+    const res = await postJSON('/api/explain', formToObject(e.target));
+    const labels = res.contributions.map(x=>x.feature + ' = ' + x.value);
+    const vals = res.contributions.map(x=>x.contribution);
+    const colors = vals.map(v=>v>=0?'#dc4a3d':'#2f9e6f');
+    const ctx=document.getElementById('shapChart');
+    if(chart) chart.destroy();
+    chart = new Chart(ctx,{type:'bar',data:{labels, datasets:[{label:'Kontribusi terhadap prob. CHGOFF', data:vals, backgroundColor:colors, borderRadius:4}]}, options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{ticks:{callback:v=>(v*100).toFixed(1)+' pp'}}}}});
+    document.getElementById('exp-note').textContent = res.note + ' Probabilitas dasar: ' + (res.base_probability*100).toFixed(2) + '%.';
+  }catch(ex){ err.textContent=ex.message; }
+});
+</script>
+{% endblock %}

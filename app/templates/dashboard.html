@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbang ? Dashboard risiko pinjaman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-3 7 3M5 8l-2 6h4zM19 8l-2 6h4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-assess" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-port" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-model" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Timbang</a>
+    <nav aria-label="Menu utama">
+      <a href="{{ url_for('dashboard_page') }}" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</a>
+      <a href="{{ url_for('index') }}"><svg class="ic" aria-hidden="true"><use href="#i-assess"/></svg>Penilaian</a>
+      <a href="{{ url_for('portfolio_page') }}"><svg class="ic" aria-hidden="true"><use href="#i-port"/></svg>Portofolio</a>
+      <a href="{{ url_for('model_page') }}"><svg class="ic" aria-hidden="true"><use href="#i-model"/></svg>Model</a>
+      <a href="{{ url_for('batch_page') }}"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Unggah massal</a>
+      <a href="{{ url_for('about_page') }}"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Tentang data</a>
+    </nav>
+    <div class="promo">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+      <h2>Data SBA</h2>
+      <p>875 ribu pinjaman usaha kecil di Amerika Serikat. Lihat sumber dan keterbatasannya.</p>
+      <a class="btn-w" href="{{ url_for('about_page') }}">Tentang data</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="menu-btn" id="menu" aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <h1>Dashboard</h1>
+      <label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="q" type="search" placeholder="Cari sektor atau negara bagian?" aria-label="Cari sektor atau negara bagian"></label>
+      <span class="lang"><i class="flag" aria-hidden="true"></i>Indonesia</span>
+      <button class="bell" aria-label="Notifikasi"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Mahasiswa</b><small>Kelas D</small></div></div>
+    </header>
+
+    <main class="content">
+      <div class="row r1">
+        <section class="card" aria-labelledby="t-ring">
+          <div class="head">
+            <div><h2 id="t-ring">Ringkasan portofolio</h2><p class="sub">Data latih pinjaman SBA</p></div>
+            <span class="sample" data-sample>Data contoh</span>
+            <button class="btn" id="export"><svg class="ic" aria-hidden="true"><use href="#i-export"/></svg>Ekspor</button>
+          </div>
+          <div class="kpis" id="kpis"></div>
+        </section>
+        <section class="card" aria-labelledby="t-trend">
+          <div class="head"><div><h2 id="t-trend">Gagal bayar per tahun persetujuan</h2></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="chart" id="trend"></div>
+        </section>
+      </div>
+
+      <div class="row r2">
+        <section class="card" aria-labelledby="t-met">
+          <div class="head"><div><h2 id="t-met">Perbandingan metrik model</h2><p class="sub">FNN dan TabNet pada data uji</p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="chart" id="metrics"></div>
+        </section>
+        <section class="card" aria-labelledby="t-roc">
+          <div class="head"><div><h2 id="t-roc">Kurva ROC</h2><p class="sub">Mendatar: false positive rate. Tegak: recall.</p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="chart" id="roc"></div>
+          <div class="stats" id="auc"></div>
+        </section>
+        <section class="card" aria-labelledby="t-ap">
+          <div class="head"><div><h2 id="t-ap">Gagal bayar per sektor</h2><p class="sub">Aktual vs rata-rata sektor terpilih</p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="chart" id="ap"></div>
+          <div class="rstat"><span class="sw" style="background:#0FA968"></span>Aktual (rata-rata)<b id="avg-a"></b></div>
+          <div class="rstat"><span class="sw" style="background:#884DFF"></span>Rata-rata sektor<b id="avg-p"></b></div>
+        </section>
+      </div>
+
+      <div class="row r3">
+        <section class="card" aria-labelledby="t-sec">
+          <div class="head"><div><h2 id="t-sec">Sektor dengan risiko tertinggi</h2></div><span class="sample" data-sample>Data contoh</span></div>
+          <table>
+            <thead><tr><th scope="col">#</th><th scope="col">Sektor</th><th scope="col">Tingkat gagal bayar</th><th scope="col" class="r">%</th></tr></thead>
+            <tbody id="sectors"></tbody>
+          </table>
+          <p class="empty" id="none" hidden>Tidak ada sektor yang cocok. Hapus kata kunci untuk melihat semua.</p>
+        </section>
+        <section class="card" aria-labelledby="t-map">
+          <div class="head"><div><h2 id="t-map">Gagal bayar per negara bagian</h2></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="tiles" id="tiles"></div>
+          <div class="scale"></div>
+          <div class="scale-l"><span>rendah</span><span>tinggi</span></div>
+        </section>
+        <section class="card" aria-labelledby="t-cm">
+          <div class="head"><div><h2 id="t-cm">Matriks kebingungan</h2><p class="sub" id="cm-model"></p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="cm" id="cm"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

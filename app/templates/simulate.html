@@ -1,0 +1,76 @@
+{% set active='simulate' %}{% set title='Simulasi What-If - SBA Loan Risk' %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-head">
+  <p class="eyebrow">What-If</p>
+  <h1>Simulasi Sensitivitas</h1>
+  <p class="lead">Geser parameter untuk melihat bagaimana risiko berubah.</p>
+</section>
+<div class="two-col">
+  <div class="card">
+    <h3>Parameter</h3>
+    <div class="form-grid">
+      <label>Model<select id="s_model"><option value="fnn">FNN</option><option value="tabnet">TabNet</option></select></label>
+      <label>State<input id="s_State" value="CA"></label>
+      <label>Bank State<input id="s_BankState" value="CA"></label>
+      <label>Sector<input id="s_Sector" value="72"></label>
+      <label>Tenor (bulan): <span id="v_Term">84</span><input type="range" id="s_Term" min="6" max="360" value="84"></label>
+      <label>Nilai Pinjaman (GrAppv): <span id="v_GrAppv">100000</span><input type="range" id="s_GrAppv" min="5000" max="1500000" step="5000" value="100000"></label>
+      <label>Porsi SBA: <span id="v_SBA_Portion">0.80</span><input type="range" id="s_SBA_Portion" min="0" max="1" step="0.01" value="0.8"></label>
+      <label>Jumlah Karyawan<input type="number" id="s_NoEmp" value="5"></label>
+      <label>NewExist<select id="s_NewExist"><option>Existing</option><option>New</option></select></label>
+      <label>UrbanRural<select id="s_UrbanRural"><option>Urban</option><option>Rural</option><option>Unknown</option></select></label>
+      <label>RevLineCr<select id="s_RevLineCr"><option>N</option><option>Y</option></select></label>
+      <label>LowDoc<select id="s_LowDoc"><option>N</option><option>Y</option></select></label>
+      <label>IsFranchise<select id="s_IsFranchise"><option value="0">0</option><option value="1">1</option></select></label>
+      <label>CreateJob<input type="number" id="s_CreateJob" value="0"></label>
+      <label>RetainedJob<input type="number" id="s_RetainedJob" value="5"></label>
+    </div>
+    <button class="btn primary mt" id="run-sim">Hitung Ulang</button>
+    <p id="sim-error" class="error"></p>
+  </div>
+  <div class="card">
+    <h3>Dampak Perubahan</h3>
+    <div class="sim-result">
+      <div class="big-prob" id="sim-prob">-</div>
+      <div id="sim-badge" class="badge neutral">-</div>
+    </div>
+    <canvas id="simChart" height="200"></canvas>
+    <p class="muted small">Grafik menunjukkan sensitivitas probabilitas saat satu parameter diubah (lainnya tetap).</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const ids=['model','State','BankState','Sector','Term','GrAppv','SBA_Portion','NoEmp','NewExist','UrbanRural','RevLineCr','LowDoc','IsFranchise','CreateJob','RetainedJob'];
+function getPayload(){
+  const p={}; ids.forEach(k=>p[k]=document.getElementById('s_'+k).value);
+  p.SBA_Appv = Math.round(Number(p.GrAppv)*Number(p.SBA_Portion));
+  p.RealEstate = Number(p.Term)>=240 ? 1:0;
+  p.SameState = p.State.toUpperCase()===p.BankState.toUpperCase()?1:0;
+  return p;
+}
+function syncLabels(){ document.getElementById('v_Term').textContent=document.getElementById('s_Term').value; document.getElementById('v_GrAppv').textContent=document.getElementById('s_GrAppv').value; document.getElementById('v_SBA_Portion').textContent=Number(document.getElementById('s_SBA_Portion').value).toFixed(2); }
+['s_Term','s_GrAppv','s_SBA_Portion'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>{syncLabels();}));
+let simChart;
+async function runSim(){
+  syncLabels();
+  const err=document.getElementById('sim-error'); err.textContent='';
+  try{
+    const base = await postJSON('/api/predict', getPayload());
+    const pct=base.prob_default*100;
+    document.getElementById('sim-prob').textContent=pct.toFixed(2)+'%';
+    const badge=document.getElementById('sim-badge'); badge.className='badge '+(base.risk_level==='Berisiko'?'danger':base.risk_level==='Perlu ditinjau'?'warn':'safe'); badge.textContent=base.risk_level+' ('+base.label+')';
+    // sensitivity on term
+    const terms=[24,60,84,120,180,240,300,360];
+    const probs=[];
+    for(const t of terms){ const p=getPayload(); p.Term=t; p.RealEstate=t>=240?1:0; const r=await postJSON('/api/predict',p); probs.push(r.prob_default*100); }
+    const ctx=document.getElementById('simChart');
+    if(simChart) simChart.destroy();
+    simChart=new Chart(ctx,{type:'line',data:{labels:terms,datasets:[{label:'Prob. CHGOFF (%) vs Term',data:probs,borderColor:'#1f6f78',backgroundColor:'rgba(31,111,120,.12)',fill:true,tension:.3}]},options:{plugins:{legend:{display:true}},scales:{y:{min:0,max:100}}}});
+  }catch(ex){ err.textContent=ex.message; }
+}
+document.getElementById('run-sim').addEventListener('click', runSim);
+runSim();
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+﻿{% extends "base.html" %}
+{% set title = "Portofolio — Timbang" %}
+{% block content %}
+<p class="eyebrow">Portofolio data</p>
+<h1 class="page-h1">Seperti apa data pinjaman yang dipakai</h1>
+<p class="stat-line" id="portfolio-summary">Memuat ringkasan data…</p>
+
+<div class="grid-2 section">
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="chart-title">Sektor usaha</div>
+      <p class="chart-desc">Tingkat gagal bayar per sektor (kode NAICS 2 digit). Garis putus-putus menunjukkan rata-rata portofolio.</p>
+      <div id="sector-bars" class="bar-list" aria-label="Grafik batang sektor usaha"></div>
+      <p class="chart-note" id="sector-note"></p>
+    </div>
+  </div>
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="chart-title">Negara bagian</div>
+      <p class="chart-desc">Warna tiap petak menunjukkan selisih dari rata-rata portofolio. Di atas rata-rata cenderung merah, di bawah rata-rata cenderung teal.</p>
+      <div id="state-map"></div>
+      <details class="more" style="margin-top:14px;">
+        <summary>Lihat sebagai tabel</summary>
+        <div class="table-wrap">
+          <table class="data-table compact" id="state-table">
+            <thead><tr><th>Negara bagian</th><th class="num">Gagal bayar</th><th class="num">Jumlah pinjaman</th></tr></thead>
+            <tbody id="state-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="section card pad">
+<div class="chart-block">
+  <div class="chart-title">Gagal bayar per tahun persetujuan</div>
+  <p class="chart-desc">Persentase pinjaman yang berakhir gagal bayar, berdasarkan tahun persetujuan.</p>
+  <div class="chart-canvas-wrap" style="max-width:980px; height:320px;">
+    <canvas id="year-chart" aria-label="Grafik garis gagal bayar per tahun" role="img"></canvas>
+  </div>
+  <p class="chart-note" id="year-note">Catatan: pinjaman tahun-tahun akhir hanya tercatat jika hasilnya sudah diketahui, sehingga angkanya bisa condong.</p>
+</div>
+</div>
+
+<p class="small muted section" id="portfolio-footnote"></p>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+(async function(){
+  const summary = document.getElementById('portfolio-summary');
+  try{
+    const [portfolio, tiles] = await Promise.all([
+      getJSON('/static/data/portfolio.json'),
+      getJSON('/static/data/state_tiles.json')
+    ]);
+    const total = portfolio.total || 0;
+    const rate = portfolio.default_rate || 0;
+    summary.innerHTML = `Dari <span class="num">${fmtInt.format(total)}</span> pinjaman sampai 2010, <span class="num">${fmtPctNum(rate,1)}%</span> berakhir gagal bayar.`;
+
+    // sectors
+    const sectors = (portfolio.sectors||[]).filter(s=>s.code !== '0' && s.code !== 'Unknown' && s.n > 200).slice().sort((a,b)=>b.default_rate-a.default_rate);
+    const maxRate = Math.max(...sectors.map(s=>s.default_rate), rate);
+    const bars = document.getElementById('sector-bars');
+    bars.innerHTML = sectors.map(s => {
+      const pct = s.default_rate*100;
+      const w = Math.max(1, (s.default_rate/maxRate)*100);
+      const avgLeft = (rate/maxRate)*100;
+      const name = escapeHtml(s.name);
+      return `<div class="bar-row">
+        <div class="bar-label" title="${name} (${s.code})">${name} <span class="muted">(${escapeHtml(s.code)})</span> <a href="/?Sector=${encodeURIComponent(s.code)}" title="Nilai pinjaman di sektor ini">Lihat di penilaian</a></div>
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-fill" style="width:${w}%"></div>
+          <div class="bar-avg" style="left:${avgLeft}%" title="Rata-rata portofolio"></div>
+        </div>
+        <div class="bar-val">${fmtPctNum(s.default_rate,1)}%</div>
+      </div>`;
+    }).join('');
+    document.getElementById('sector-note').innerHTML = `Garis putus-putus: rata-rata portofolio ${fmtPctNum(rate,1)}%. Tautan "Lihat di penilaian" mengisi sektor pada formulir penilaian.`;
+
+    // state map
+    const stateRates = (portfolio.states||[]).filter(s=>s.state && s.state !== 'Unknown');
+    tiles.stateRates = stateRates;
+    window.DashCharts.renderTileMap(document.getElementById('state-map'), tiles, rate);
+
+    // state table
+    const tbody = document.getElementById('state-tbody');
+    const sortedStates = stateRates.slice().sort((a,b)=>b.default_rate-a.default_rate);
+    tbody.innerHTML = sortedStates.map(s=>`<tr><td>${escapeHtml(s.state)}</td><td class="num">${fmtPctNum(s.default_rate,1)}%</td><td class="num">${fmtInt.format(s.n)}</td></tr>`).join('');
+
+    // year chart
+    const years = (portfolio.years||[]).filter(y=>y.year>=1990 && y.year<=2010);
+    window.DashCharts.renderYearChart(document.getElementById('year-chart'), years);
+    document.getElementById('year-note').textContent = portfolio.note_years || document.getElementById('year-note').textContent;
+
+    document.getElementById('portfolio-footnote').textContent = 'Sumber: data pinjaman SBA (AS), pinjaman yang disetujui. Tingkat gagal bayar adalah proporsi historis pada data, bukan prediksi model.';
+  }catch(e){
+    summary.textContent = 'Data portofolio belum tersedia. Jalankan skrip pembuatan artefak data.';
+    console.error(e);
+  }
+})();
+</script>
+{% endblock %}

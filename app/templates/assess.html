@@ -1,0 +1,211 @@
+﻿{% extends "base.html" %}
+{% set title = "Penilaian — Timbang" %}
+{% block content %}
+<div class="mini-ruler" id="mini-ruler" aria-hidden="true">
+  <div class="mini-ruler-row">
+    <span class="mini-pct" id="mini-pct">—</span>
+    <span class="mini-label" id="mini-label">Memuat contoh…</span>
+  </div>
+  <div id="mini-ruler-chart"></div>
+</div>
+
+<div class="assess-layout" id="assess-layout">
+  <section class="sheet" aria-labelledby="form-title">
+    <p class="eyebrow">Data pengajuan</p>
+    <h2 class="section-title" id="form-title" style="margin-bottom:8px;">Penilaian pinjaman</h2>
+    <p class="small muted" style="margin-bottom:20px; max-width:52ch;">Isi data pengajuan. Kolom bertanda "dihitung otomatis" berubah mengikuti isian lain.</p>
+
+    <form id="assess-form" class="form-stack" novalidate>
+      <div class="field">
+        <label for="Sector">Sektor usaha</label>
+        <select id="Sector" name="Sector" class="input-biro">
+          <option value="11">Pertanian, kehutanan, perikanan (11)</option>
+          <option value="23">Konstruksi (23)</option>
+          <option value="31">Manufaktur (31-33)</option>
+          <option value="42">Perdagangan grosir (42)</option>
+          <option value="44">Ritel (44-45)</option>
+          <option value="48">Transportasi/pergudangan (48-49)</option>
+          <option value="52">Keuangan & asuransi (52)</option>
+          <option value="53">Real estat & sewa (53)</option>
+          <option value="54">Jasa profesional (54)</option>
+          <option value="56">Jasa administrasi (56)</option>
+          <option value="62">Kesehatan (62)</option>
+          <option value="71">Seni & hiburan (71)</option>
+          <option value="72" selected>Akomodasi & makanan (72)</option>
+          <option value="81">Jasa lain (81)</option>
+          <option value="Unknown">Tidak diketahui</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="Term">Tenor (bulan)</label>
+        <div class="range-row">
+          <input type="range" id="Term" name="Term" min="0" max="360" value="60" step="1">
+          <output class="range-val" id="Term_val" for="Term">60</output>
+        </div>
+        <div class="field-hint">Contoh umum: 60, 84, 120, 240 bulan.</div>
+      </div>
+
+      <div class="field">
+        <label for="GrAppv">Nilai pinjaman disetujui (USD)</label>
+        <input type="number" id="GrAppv" name="GrAppv" min="0" step="1000" value="10000" class="input-biro">
+        <div class="field-hint" id="GrAppv_hint"></div>
+      </div>
+
+      <div class="field">
+        <label for="SBA_Portion_range">Porsi jaminan SBA</label>
+        <div class="range-row">
+          <input type="range" id="SBA_Portion_range" min="0" max="100" value="50" step="1">
+          <output class="range-val" id="SBA_Portion_val" for="SBA_Portion_range">50%</output>
+        </div>
+        <input type="hidden" id="SBA_Portion" name="SBA_Portion" value="0.5">
+      </div>
+
+      <div class="field">
+        <label>Jaminan SBA (USD) <span class="derived-note">dihitung otomatis</span></label>
+        <div class="field-derived" id="SBA_Appv_display">USD 5.000</div>
+        <input type="hidden" id="SBA_Appv" name="SBA_Appv" value="5000">
+      </div>
+
+      <div class="field">
+        <label for="NoEmp">Jumlah karyawan</label>
+        <input type="number" id="NoEmp" name="NoEmp" min="0" step="1" value="10" class="input-biro">
+      </div>
+
+      <div class="field">
+        <span class="field-label">Usaha baru (berdiri 2 tahun atau kurang)</span>
+        <div class="range-row" style="gap:16px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:400;"><input type="radio" name="NewExist" value="New"> Ya</label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:400;"><input type="radio" name="NewExist" value="Existing" checked> Tidak</label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:400;"><input type="radio" name="NewExist" value="Unknown"> Tidak diketahui</label>
+        </div>
+      </div>
+
+      <details class="more" id="more-fields">
+        <summary>Data lain (8)</summary>
+        <div class="more-body">
+          <div class="field">
+            <label for="State">Negara bagian usaha</label>
+            <select id="State" name="State" class="input-biro"></select>
+          </div>
+          <div class="field">
+            <label for="BankState">Negara bagian bank</label>
+            <select id="BankState" name="BankState" class="input-biro"></select>
+          </div>
+          <div class="field">
+            <label>Bank dan usaha satu negara bagian <span class="derived-note">dihitung otomatis</span></label>
+            <div class="field-derived" id="SameState_display">Tidak</div>
+          </div>
+          <div class="field">
+            <label for="UrbanRural">Lokasi usaha</label>
+            <select id="UrbanRural" name="UrbanRural">
+              <option value="Urban">Perkotaan</option>
+              <option value="Rural">Pedesaan</option>
+              <option value="Unknown">Tidak diketahui</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="RevLineCr">Kredit bergulir</label>
+            <select id="RevLineCr" name="RevLineCr">
+              <option value="N">Tidak</option>
+              <option value="Y">Ya</option>
+              <option value="Unknown">Tidak diketahui</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="LowDoc">Pengajuan dokumen ringkas</label>
+            <select id="LowDoc" name="LowDoc">
+              <option value="N">Tidak</option>
+              <option value="Y">Ya</option>
+              <option value="Unknown">Tidak diketahui</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="IsFranchise">Waralaba</label>
+            <select id="IsFranchise" name="IsFranchise">
+              <option value="0">Bukan waralaba</option>
+              <option value="1">Waralaba</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="CreateJob">Lapangan kerja baru</label>
+            <input type="number" id="CreateJob" name="CreateJob" min="0" step="1" value="0">
+          </div>
+          <div class="field">
+            <label for="RetainedJob">Lapangan kerja dipertahankan</label>
+            <input type="number" id="RetainedJob" name="RetainedJob" min="0" step="1" value="0">
+          </div>
+          <div class="field">
+            <label>Dijaminkan properti (tenor 240 bulan atau lebih) <span class="derived-note">dihitung otomatis</span></label>
+            <div class="field-derived" id="RealEstate_display">Tidak</div>
+          </div>
+        </div>
+      </details>
+
+      <div class="actions" style="margin-top:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-reset">Kembalikan contoh</button>
+      </div>
+      <p class="small muted" id="example-note">Contoh dari data uji.</p>
+    </form>
+  </section>
+
+  <section class="assess-side" aria-labelledby="result-title">
+    <div class="assess-sticky card">
+      <p class="lead assess-intro" id="assess-intro">Ini contoh pengajuan. Ubah isian di kiri dan lihat risikonya bergeser.</p>
+
+      <div id="status-area" class="inline-note" aria-live="polite"></div>
+
+      <div class="verdict band-review" id="verdict">
+        <div class="verdict-number" id="verdict-number">—</div>
+        <div class="verdict-label" id="verdict-label">Memuat…</div>
+        <p class="verdict-sub" id="verdict-sub">Mengambil prediksi contoh.</p>
+        <div class="verdict-meta">
+          <span id="verdict-model">Model: —</span>
+          <span id="verdict-threshold">Batas keputusan: —</span>
+        </div>
+      </div>
+
+      <div class="ruler-wrap">
+        <div class="ruler-head">
+          <div>
+            <div class="ruler-title" id="result-title">Penggaris risiko</div>
+            <div class="small muted">Dari rata-rata pinjaman ke posisi pemohon, pada sumbu 0–100%.</div>
+          </div>
+          <div class="ruler-controls">
+            <label>Model
+              <select id="model-select">
+                <option value="fnn">FNN</option>
+              </select>
+            </label>
+            <label style="gap:8px;">
+              <input type="checkbox" id="show-other-model">
+              <span>Tampilkan model lain</span>
+            </label>
+          </div>
+        </div>
+        <div class="ruler-chart" id="ruler-chart"></div>
+        <p class="ruler-legend-note" id="ruler-note">Faktor ke kanan menaikkan risiko. Faktor ke kiri menurunkan risiko.</p>
+        <div class="compare-bar">
+          <button type="button" class="btn btn-secondary" id="btn-compare">Jadikan pembanding</button>
+          <button type="button" class="btn btn-link" id="btn-clear-compare" style="display:none;">Hapus pembanding</button>
+          <span class="compare-status" id="compare-status" aria-live="polite"></span>
+        </div>
+
+        <details class="factor-table-wrap">
+          <summary>Lihat faktor sebagai tabel</summary>
+          <div class="table-wrap">
+            <table class="data-table compact" id="factor-table">
+              <thead><tr><th>Faktor</th><th>Nilai pemohon</th><th class="num">Pengaruh (poin)</th></tr></thead>
+              <tbody id="factor-tbody"><tr><td colspan="3" class="muted">Belum ada penjelasan.</td></tr></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ruler.js') }}"></script>
+<script src="{{ url_for('static', filename='js/assess.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,41 @@
+[project]
+name = "UAP"
+version = "0.1.0"
+description = "Prediksi risiko gagal bayar pinjaman SBA (FNN & TabNet) - UAP Machine Learning"
+authors = [
+    {name = "Farhan Abdurrahman", email = "farhanabd@webmail.umm.ac.id"},
+]
+requires-python = ">=3.10,<3.13"
+readme = "README.md"
+license = "MIT"
+dependencies = [
+    "flask>=3.0.0",
+    "gunicorn>=21.2.0",
+    "onnxruntime>=1.17.0",
+    "numpy>=1.26.0",
+    "pandas>=2.1.0",
+    "scikit-learn>=1.4.0",
+    "joblib>=1.3.0",
+    "shap>=0.44.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.2.0",
+    "pytorch-tabnet>=4.1.0",
+    "xgboost>=2.0.0",
+    "optuna>=3.5.0",
+    "onnx>=1.15.0",
+    "onnxscript>=0.1.0",
+    "matplotlib>=3.8.0",
+    "seaborn>=0.13.0",
+    "jupyter>=1.0.0",
+    "ipykernel>=6.29.0",
+]
+
+[tool.pdm]
+distribution = false
+
+[tool.pdm.scripts]
+dev = "flask --app app.app run --debug"
+start = "gunicorn app.app:app --workers 1 --bind 0.0.0.0:8000"

@@ -1,0 +1,20 @@
+﻿:root {
+  --kertas: #E8EDEB;
+  --lembar: #FBFCFB;
+  --tinta-cetak: #262B31;
+  --tinta-biro: #3A3FB5;
+  --stempel: #B0245A;
+  --teal: #14706A;
+  --garis: color-mix(in srgb, var(--tinta-cetak) 18%, transparent);
+  --garis-keras: color-mix(in srgb, var(--tinta-cetak) 35%, transparent);
+
+  --font-ui: "Public Sans", system-ui, "Segoe UI", sans-serif;
+  --font-narasi: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  --ruang-1: 4px;  --ruang-2: 8px;  --ruang-3: 12px; --ruang-4: 16px;
+  --ruang-5: 24px; --ruang-6: 32px; --ruang-7: 48px; --ruang-8: 72px;
+
+  --radius-lembar: 6px;
+  --radius-kontrol: 3px;
+  --max-w: 1200px;
+}

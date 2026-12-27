@@ -1,0 +1,112 @@
+{% set active='predict' %}{% set title='Prediksi - SBA Loan Risk' %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-head">
+  <p class="eyebrow">Inferensi</p>
+  <h1>Prediksi Risiko Pinjaman</h1>
+  <p class="lead">Isi data pengajuan. Model akan mengestimasi probabilitas gagal bayar (CHGOFF).</p>
+</section>
+<div class="two-col">
+  <div class="card">
+    <h3>Data Pengajuan</h3>
+    <form id="predict-form" class="form-grid">
+      <label>Model
+        <select name="model" id="model">
+          <option value="fnn">FNN (default)</option>
+          <option value="tabnet">TabNet</option>
+        </select>
+      </label>
+      <label>State (peminjam)<input name="State" value="CA" maxlength="2"></label>
+      <label>Bank State<input name="BankState" value="CA" maxlength="2"></label>
+      <label>Sektor NAICS (2 digit)
+        <select name="Sector" id="Sector">
+          <option value="23">23 - Konstruksi</option><option value="31">31-33 - Manufaktur</option>
+          <option value="42">42 - Grosir</option><option value="44">44-45 - Ritel</option>
+          <option value="48">48-49 - Transportasi</option><option value="52">52 - Keuangan</option>
+          <option value="53">53 - Real Estate</option><option value="54">54 - Jasa Profesional</option>
+          <option value="56">56 - Jasa Administrasi</option><option value="62">62 - Kesehatan</option>
+          <option value="72" selected>72 - Akomodasi/Makanan</option><option value="81">81 - Jasa Lain</option>
+          <option value="Unknown">Unknown</option>
+        </select>
+      </label>
+      <label>Tenor (bulan)<input type="number" name="Term" value="84" min="0" max="480"></label>
+      <label>Jumlah Karyawan<input type="number" name="NoEmp" value="5" min="0"></label>
+      <label>Usaha Baru/Eksisting
+        <select name="NewExist"><option value="Existing">Existing</option><option value="New">New</option><option value="Unknown">Unknown</option></select>
+      </label>
+      <label>Lapangan Kerja Dibuat<input type="number" name="CreateJob" value="0" min="0"></label>
+      <label>Lapangan Kerja Dipertahankan<input type="number" name="RetainedJob" value="5" min="0"></label>
+      <label>Waralaba?
+        <select name="IsFranchise"><option value="0">Bukan waralaba</option><option value="1">Waralaba</option></select>
+      </label>
+      <label>Area
+        <select name="UrbanRural"><option value="Urban">Urban</option><option value="Rural">Rural</option><option value="Unknown">Unknown</option></select>
+      </label>
+      <label>Revolving Line
+        <select name="RevLineCr"><option value="N">N</option><option value="Y">Y</option><option value="Unknown">Unknown</option></select>
+      </label>
+      <label>LowDoc
+        <select name="LowDoc"><option value="N">N</option><option value="Y">Y</option><option value="Unknown">Unknown</option></select>
+      </label>
+      <label>Nilai Disetujui (GrAppv, USD)<input type="number" name="GrAppv" value="100000" min="0" step="1000"></label>
+      <label>Nilai Dijamin SBA (SBA_Appv, USD)<input type="number" name="SBA_Appv" value="80000" min="0" step="1000"></label>
+      <label>Porsi SBA (SBA/GrAppv)<input type="number" name="SBA_Portion" value="0.8" min="0" max="1.5" step="0.01"></label>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">Prediksi</button>
+        <button type="button" class="btn ghost" id="reset-btn">Reset</button>
+      </div>
+    </form>
+    <p id="form-error" class="error"></p>
+  </div>
+  <div class="card result-card">
+    <h3>Hasil</h3>
+    <div class="gauge-wrap">
+      <canvas id="gauge" width="320" height="200"></canvas>
+      <div class="gauge-label"><span id="prob-text">-</span><small>Probabilitas Gagal Bayar</small></div>
+    </div>
+    <div id="risk-badge" class="badge neutral">Belum ada prediksi</div>
+    <div class="result-grid">
+      <div><span class="k">Label</span><strong id="res-label">-</strong></div>
+      <div><span class="k">Prob. PIF</span><strong id="res-pif">-</strong></div>
+      <div><span class="k">Prob. CHGOFF</span><strong id="res-chgoff">-</strong></div>
+      <div><span class="k">Model</span><strong id="res-model">-</strong></div>
+    </div>
+    <p class="muted small">Threshold default 0.5. Label CHGOFF = berisiko gagal bayar.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('predict-form');
+const err = document.getElementById('form-error');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault(); err.textContent='';
+  const payload = formToObject(form);
+  try {
+    const res = await postJSON('/api/predict', payload);
+    renderResult(res);
+  } catch(ex) { err.textContent = ex.message; }
+});
+document.getElementById('reset-btn').onclick = () => { form.reset(); err.textContent=''; };
+function renderResult(res){
+  const pct = (res.prob_default*100);
+  document.getElementById('prob-text').textContent = pct.toFixed(2)+'%';
+  document.getElementById('res-label').textContent = res.label;
+  document.getElementById('res-pif').textContent = (res.prob_pif*100).toFixed(2)+'%';
+  document.getElementById('res-chgoff').textContent = pct.toFixed(2)+'%';
+  document.getElementById('res-model').textContent = res.model.toUpperCase();
+  const badge = document.getElementById('risk-badge');
+  badge.className = 'badge ' + (res.risk_level==='Berisiko'?'danger':res.risk_level==='Perlu ditinjau'?'warn':'safe');
+  badge.textContent = res.risk_level;
+  drawGauge(pct);
+}
+let gaugeChart;
+function drawGauge(value){
+  const ctx = document.getElementById('gauge');
+  const data = {datasets:[{data:[value, 100-value], backgroundColor:[value>=60?'#dc4a3d':value>=35?'#e6a23c':'#2f9e6f','#e9ecef'], borderWidth:0, circumference:180, rotation:270, cutout:'78%'}]};
+  if(gaugeChart){ gaugeChart.data=data; gaugeChart.update(); return; }
+  gaugeChart = new Chart(ctx,{type:'doughnut',data,options:{plugins:{legend:{display:false},tooltip:{enabled:false}},responsive:true,maintainAspectRatio:false}});
+}
+drawGauge(0);
+</script>
+{% endblock %}

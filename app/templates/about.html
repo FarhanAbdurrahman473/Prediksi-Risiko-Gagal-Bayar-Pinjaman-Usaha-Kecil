@@ -1,0 +1,30 @@
+﻿{% extends "base.html" %}
+{% set title = "Tentang data — Timbang" %}
+{% block content %}
+<p class="eyebrow">Tentang data</p>
+<h1 class="page-h1">Sumber, keterbatasan, dan batas penggunaan</h1>
+
+<div class="card pad" style="max-width:980px;"><div class="prose prose-ui">
+  <h3>Sumber data</h3>
+  <p>Model dilatih pada data pinjaman yang dijamin oleh <em>U.S. Small Business Administration</em> (SBA), lembaga pemerintah Amerika Serikat. Dataset yang digunakan adalah versi publik "Should This Loan be Approved or Denied?" (Toktogaraev, Kaggle), yang disusun dari data SBA oleh Li, Mickel, dan Taylor (2018, <em>Journal of Statistics Education</em>).</p>
+  <p>Cakupan data: pinjaman yang disetujui pada tahun fiskal 1987 sampai 2014. Setelah pembersihan dan penyaringan (termasuk hanya pinjaman dengan tanggal pencairan sampai 2010 untuk menghindari kebocoran data), data yang dipakai berisi 875.058 pinjaman.</p>
+
+  <h3>Apa yang diprediksi</h3>
+  <p>Model memperkirakan peluang sebuah pinjaman berakhir <strong>gagal bayar (CHGOFF)</strong> dibanding <strong>lunas (PIF)</strong>, berdasarkan informasi yang tersedia saat pengajuan. Hasilnya adalah probabilitas (0–100%), bukan keputusan ya/tidak.</p>
+
+  <h3>Keterbatasan penting</h3>
+  <ul>
+    <li><strong>Hanya pinjaman yang disetujui.</strong> Data tidak berisi pengajuan yang ditolak, sehingga model tidak belajar dari kasus penolakan.</li>
+    <li><strong>Konteks Amerika Serikat dan historis.</strong> Pola pinjaman SBA tahun 1987–2010 di AS tidak bisa langsung dipakai untuk konteks negara, produk, atau periode lain.</li>
+    <li><strong>Pinjaman tahun-tahun akhir bisa condong.</strong> Pinjaman yang baru dicairkan mendekati akhir periode hanya muncul sebagai lunas/gagal bayar jika hasilnya sudah diketahui saat data dikumpulkan.</li>
+    <li><strong>Bukan sebab-akibat.</strong> Penjelasan faktor menunjukkan asosiasi yang dipelajari model, bukan alasan kausal mengapa suatu pinjaman gagal bayar.</li>
+    <li><strong>Nilai di luar rentang data latih.</strong> Prediksi untuk isian yang jauh di luar rentang data historis kurang bisa diandalkan.</li>
+  </ul>
+
+  <h3>Batas penggunaan</h3>
+  <p>Aplikasi ini dibuat untuk <strong>tujuan pembelajaran</strong> (Ujian Akhir Praktikum Machine Learning). Aplikasi ini <strong>bukan</strong> alat keputusan kredit sungguhan, bukan nasihat keuangan, dan tidak boleh dipakai untuk menyetujui atau menolak pinjaman nyata.</p>
+
+  <h3>Model</h3>
+  <p>Aplikasi membandingkan dua model deep learning tabular: <strong>FNN</strong> (feedforward neural network dengan entity embedding) dan <strong>TabNet</strong> (attentive interpretable tabular learning). Metrik lengkap dan kurva evaluasi ada di halaman <a href="{{ url_for('model_page') }}">Model</a>.</p>
+</div></div>
+{% endblock %}

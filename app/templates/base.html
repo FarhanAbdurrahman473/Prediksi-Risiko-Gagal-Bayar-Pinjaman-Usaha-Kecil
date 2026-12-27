@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or 'Timbang ? Risiko pinjaman' }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-3 7 3M5 8l-2 6h4zM19 8l-2 6h4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-assess" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-port" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-model" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Timbang</a>
+    <nav aria-label="Menu utama">
+      <a href="{{ url_for('dashboard_page') }}" {% if active=='dashboard' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</a>
+      <a href="{{ url_for('index') }}" {% if active=='assess' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-assess"/></svg>Penilaian</a>
+      <a href="{{ url_for('portfolio_page') }}" {% if active=='portfolio' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-port"/></svg>Portofolio</a>
+      <a href="{{ url_for('model_page') }}" {% if active=='model' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-model"/></svg>Model</a>
+      <a href="{{ url_for('batch_page') }}" {% if active=='batch' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Unggah massal</a>
+      <a href="{{ url_for('about_page') }}" {% if active=='about' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Tentang data</a>
+    </nav>
+    <div class="promo">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+      <h2>Data SBA</h2>
+      <p>875 ribu pinjaman usaha kecil di Amerika Serikat. Lihat sumber dan keterbatasannya.</p>
+      <a class="btn-w" href="{{ url_for('about_page') }}">Tentang data</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="menu-btn" id="menu" aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <h1>{{ page_title or title or 'Timbang' }}</h1>
+      <div class="top-spacer"></div>
+      <span class="lang"><i class="flag" aria-hidden="true"></i>Indonesia</span>
+      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Mahasiswa</b><small>Kelas D</small></div></div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/format.js') }}"></script>
+<script>
+(function(){
+  const menu = document.getElementById('menu');
+  if(!menu) return;
+  const toggle = open => { document.body.classList.toggle('nav-open', open); menu.setAttribute('aria-expanded', open); };
+  menu.addEventListener('click', () => toggle(!document.body.classList.contains('nav-open')));
+  document.querySelectorAll('#sidebar a').forEach(a => a.addEventListener('click', () => toggle(false)));
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

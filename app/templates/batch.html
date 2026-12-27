@@ -1,0 +1,174 @@
+﻿{% extends "base.html" %}
+{% set title = "Unggah massal — Timbang" %}
+{% block content %}
+<p class="eyebrow">Penilaian massal</p>
+<h1 class="page-h1">Nilai banyak pengajuan sekaligus</h1>
+<p class="lead">Unggah CSV berisi data pengajuan. Hasil bisa diunduh sebagai CSV.</p>
+
+<div class="section sheet" style="max-width:760px;">
+  <form id="batch-form" enctype="multipart/form-data">
+    <div class="form-stack">
+      <div class="field">
+        <label for="batch-model">Model</label>
+        <select id="batch-model" name="model" style="max-width:260px;">
+          <option value="fnn">FNN</option>
+          <option value="tabnet">TabNet</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="batch-file">File CSV</label>
+        <input type="file" id="batch-file" name="file" accept=".csv,text/csv" class="file-input">
+        <div class="field-hint">Kolom yang dikenali: State, BankState, NAICS/Sector, Term, NoEmp, NewExist, CreateJob, RetainedJob, FranchiseCode/IsFranchise, UrbanRural, RevLineCr, LowDoc, GrAppv, SBA_Appv. Maksimal 500 baris.</div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="batch-submit">Nilai dan unduh CSV</button>
+        <a class="btn btn-secondary" href="{{ url_for('static', filename='data/template.csv') }}" download>Unduh templat CSV</a>
+      </div>
+    </div>
+  </form>
+  <p id="batch-status" class="status" aria-live="polite"></p>
+</div>
+
+<div class="section card pad" id="batch-result" style="display:none;">
+  <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;">
+    <div>
+      <h2 class="section-title" style="margin-bottom:4px;">Hasil</h2>
+      <p class="small muted" id="batch-result-note"></p>
+    </div>
+    <button type="button" class="btn btn-secondary" id="batch-download-again" style="display:none;">Unduh hasil (CSV)</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="batch-table">
+      <thead>
+        <tr>
+          <th>Baris</th>
+          <th>Sektor</th>
+          <th class="num">Nilai (USD)</th>
+          <th class="num"><button type="button" class="sort-btn" id="sort-risk">Risiko gagal bayar</button></th>
+          <th>Penggaris</th>
+          <th>Label</th>
+        </tr>
+      </thead>
+      <tbody id="batch-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section card pad">
+  <h2 class="section-title">Contoh format</h2>
+  <div class="table-wrap">
+    <pre class="code" style="margin:0;">State,BankState,NAICS,Term,NoEmp,NewExist,CreateJob,RetainedJob,FranchiseCode,UrbanRural,RevLineCr,LowDoc,GrAppv,SBA_Appv
+CA,CA,722110,84,10,1,2,10,1,1,N,N,100000,80000
+TX,TX,236220,240,3,2,0,3,1,2,N,N,250000,200000</pre>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const form = document.getElementById('batch-form');
+  const status = document.getElementById('batch-status');
+  const resultWrap = document.getElementById('batch-result');
+  const tbody = document.getElementById('batch-tbody');
+  const note = document.getElementById('batch-result-note');
+  const downloadBtn = document.getElementById('batch-download-again');
+  let lastBlobUrl = null;
+  let rows = [];
+  let sortDesc = true;
+
+  function setStatus(msg, kind){
+    status.textContent = msg || '';
+    status.className = 'status ' + (kind==='error'?'status-error':kind==='ok'?'status-ok':kind==='warn'?'status-warn':'');
+  }
+
+  function renderTable(){
+    const sorted = rows.slice().sort((a,b)=> sortDesc ? (b.prob_default-a.prob_default) : (a.prob_default-b.prob_default));
+    tbody.innerHTML = sorted.map((r,i)=>{
+      const pct = (r.prob_default||0)*100;
+      const barW = Math.max(0, Math.min(100, pct));
+      const th = (r.threshold||0.5)*100;
+      return `<tr>
+        <td class="num">${i+1}</td>
+        <td>${escapeHtml(r.Sector || r.NAICS || '?')}</td>
+        <td class="num">${r.GrAppv ? fmtMoney(r.GrAppv) : '?'}</td>
+        <td class="num">${fmtPctNum(r.prob_default||0,1)}%</td>
+        <td>
+          <div class="mini-bar" aria-label="Risiko ${fmtPctNum(r.prob_default||0,1)} persen">
+            <div class="mini-bar-fill" style="width:${barW}%"></div>
+            <div class="mini-bar-mark" style="left:${th}%" title="Batas"></div>
+          </div>
+        </td>
+        <td>${escapeHtml(r.risk_level || r.label || '')}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('sort-risk').addEventListener('click', ()=>{ sortDesc = !sortDesc; renderTable(); });
+
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    setStatus('',''); resultWrap.style.display='none';
+    const file = document.getElementById('batch-file').files[0];
+    if(!file){ setStatus('Pilih file CSV dulu.', 'error'); return; }
+    const fd = new FormData(form);
+    setStatus('Memproses CSV…', null);
+    try{
+      const res = await fetch('/api/batch', {method:'POST', body: fd});
+      const ct = (res.headers.get('content-type')||'').toLowerCase();
+      if(!res.ok){
+        let msg = 'Gagal memproses CSV.';
+        if(ct.includes('application/json')){ const j = await res.json().catch(()=>({})); msg = j.error || msg; }
+        else { msg = await res.text().catch(()=>msg); }
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      if(lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = lastBlobUrl; a.download='predictions.csv'; a.click();
+      setStatus('Selesai. File predictions.csv diunduh.', 'ok');
+
+      // also parse the returned CSV for preview table
+      const text = await blob.text();
+      rows = parseCSV(text);
+      // keep only preview
+      const preview = rows.slice(0, 200);
+      rows = preview;
+      note.textContent = `Menampilkan ${preview.length} baris pertama dari hasil. File CSV lengkap sudah diunduh.`;
+      resultWrap.style.display = 'block';
+      renderTable();
+      downloadBtn.style.display = 'inline-flex';
+      downloadBtn.onclick = ()=>{ const a=document.createElement('a'); a.href=lastBlobUrl; a.download='predictions.csv'; a.click(); };
+    }catch(err){
+      setStatus(err.message || 'Gagal memproses CSV.', 'error');
+    }
+  });
+
+  function parseCSV(text){
+    const lines = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').filter(l=>l.trim()!=='');
+    if(!lines.length) return [];
+    const headers = splitLine(lines[0]);
+    const out = [];
+    for(let i=1;i<lines.length;i++){
+      const cols = splitLine(lines[i]);
+      const obj = {};
+      headers.forEach((h,idx)=>obj[h]=cols[idx]);
+      // coerce numeric
+      if(obj.prob_default !== undefined) obj.prob_default = Number(obj.prob_default);
+      if(obj.GrAppv !== undefined) obj.GrAppv = Number(obj.GrAppv);
+      out.push(obj);
+    }
+    return out;
+  }
+  function splitLine(line){
+    const out=[]; let cur=''; let q=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){ if(q && line[i+1]==='"'){ cur+='"'; i++; } else q=!q; }
+      else if(ch===',' && !q){ out.push(cur); cur=''; }
+      else cur+=ch;
+    }
+    out.push(cur); return out;
+  }
+})();
+</script>
+{% endblock %}

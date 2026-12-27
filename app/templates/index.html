@@ -1,0 +1,45 @@
+{% set active='home' %}{% set title='SBA Loan Risk - Beranda' %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">UAP Machine Learning · Kelas D · Economy</p>
+  <h1>Prediksi Risiko Gagal Bayar<br><span class="accent">Pinjaman Usaha Kecil</span></h1>
+  <p class="lead">Sistem pendukung keputusan berbasis <strong>Feedforward Neural Network</strong> dan <strong>TabNet</strong> untuk memperkirakan probabilitas gagal bayar (CHGOFF) pada pinjaman SBA, dilengkapi penjelasan faktor risiko.</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="/predict-page">Coba Prediksi</a>
+    <a class="btn ghost" href="/dashboard-page">Lihat Dashboard</a>
+  </div>
+</section>
+
+<section class="grid-3">
+  <div class="card">
+    <div class="card-icon">01</div>
+    <h3>Masalah</h3>
+    <p>Usaha kecil penting bagi ekonomi, namun pinjaman UKM punya risiko gagal bayar. Model membantu menilai risiko sejak tahap pengajuan.</p>
+  </div>
+  <div class="card">
+    <div class="card-icon">02</div>
+    <h3>Dataset</h3>
+    <p>U.S. SBA loan dataset (Li, Mickel &amp; Taylor, 2018). 899.164 baris, 27 kolom, periode 1987–2014. Target: <code>PIF</code> (lunas) vs <code>CHGOFF</code> (gagal bayar).</p>
+  </div>
+  <div class="card">
+    <div class="card-icon">03</div>
+    <h3>Model</h3>
+    <p>Dua model deep learning tabular: <strong>FNN + entity embedding</strong> dan <strong>TabNet</strong>. Evaluasi dengan PR-AUC, F1, ROC-AUC, dan confusion matrix.</p>
+  </div>
+</section>
+
+<section class="card wide">
+  <h2>Cara Pakai</h2>
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><div><strong>Isi form prediksi</strong><p>Masukkan data pengajuan pinjaman di halaman Prediksi.</p></div></div>
+    <div class="step"><span class="step-n">2</span><div><strong>Lihat risiko</strong><p>Sistem menampilkan probabilitas gagal bayar dan level risiko.</p></div></div>
+    <div class="step"><span class="step-n">3</span><div><strong>Pahami faktor</strong><p>Halaman Penjelasan/Simulasi menunjukkan faktor yang menaikkan/menurunkan risiko.</p></div></div>
+    <div class="step"><span class="step-n">4</span><div><strong>Uji massal</strong><p>Unggah CSV di halaman Batch untuk memproses banyak pengajuan.</p></div></div>
+  </div>
+</section>
+
+<section class="card wide notice">
+  <strong>Catatan etis:</strong> Aplikasi ini dibuat untuk tujuan pembelajaran. Data bersumber dari SBA (AS, historis) dan hanya mencakup pinjaman yang pernah disetujui, sehingga <strong>tidak boleh</strong> dipakai sebagai keputusan kredit sungguhan.
+</section>
+{% endblock %}

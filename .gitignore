@@ -1,0 +1,27 @@
+﻿__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pdm-python
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+data/*
+!data/.gitkeep
+*.csv
+*.zip
+models/*.pt
+models/*.pth
+models/tabnet_*.zip
+reports/figures/*.png
+dashboard design/
+.DS_Store
+Thumbs.db
+*.log
