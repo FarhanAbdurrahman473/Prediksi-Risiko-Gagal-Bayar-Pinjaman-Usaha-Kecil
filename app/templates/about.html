@@ -1,5 +1,5 @@
 ﻿{% extends "base.html" %}
-{% set title = "Tentang data — Timbang" %}
+{% set title = "Tentang data — Resiko pinjaman" %}
 {% block content %}
 <p class="eyebrow">Tentang data</p>
 <h1 class="page-h1">Sumber, keterbatasan, dan batas penggunaan</h1>
@@ -25,6 +25,6 @@
   <p>Aplikasi ini dibuat untuk <strong>tujuan pembelajaran</strong> (Ujian Akhir Praktikum Machine Learning). Aplikasi ini <strong>bukan</strong> alat keputusan kredit sungguhan, bukan nasihat keuangan, dan tidak boleh dipakai untuk menyetujui atau menolak pinjaman nyata.</p>
 
   <h3>Model</h3>
-  <p>Aplikasi membandingkan dua model deep learning tabular: <strong>FNN</strong> (feedforward neural network dengan entity embedding) dan <strong>TabNet</strong> (attentive interpretable tabular learning). Metrik lengkap dan kurva evaluasi ada di halaman <a href="{{ url_for('model_page') }}">Model</a>.</p>
+  <p>Notebook pelatihan membandingkan lima konfigurasi model tabular: <strong>FNN</strong> (feedforward neural network dengan entity embedding, termasuk varian ablasi E4 tanpa <code>Term</code> dan <code>RealEstate</code>), <strong>TabNet</strong> (attentive interpretable tabular learning), <strong>XGBoost</strong>, dan <strong>Random Forest</strong>. Aplikasi web men-deploy model <strong>FNN-ONNX</strong> terkalibrasi Isotonic untuk inferensi cepat dan penjelasan faktor lokal. Metrik lengkap, kurva evaluasi, SHAP, dan analisis kesalahan tersedia di halaman <a href="{{ url_for('dashboard_page') }}">Dashboard</a> dan <a href="{{ url_for('model_page') }}">Model</a>.</p>
 </div></div>
 {% endblock %}

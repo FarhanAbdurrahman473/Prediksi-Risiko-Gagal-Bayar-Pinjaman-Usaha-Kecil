@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timbang — Dashboard risiko pinjaman</title>
+<title>Resiko pinjaman — Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
 
 <div class="app">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Timbang</a>
+    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Resiko pinjaman</a>
     <nav aria-label="Menu utama">
       <a href="{{ url_for('dashboard_page') }}" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</a>
       <a href="{{ url_for('index') }}"><svg class="ic" aria-hidden="true"><use href="#i-assess"/></svg>Penilaian</a>
@@ -52,7 +52,7 @@
         <input id="q" type="search" placeholder="Cari sektor atau negara bagian?" aria-label="Cari sektor atau negara bagian"></label>
       <span class="lang"><i class="flag" aria-hidden="true"></i>Indonesia</span>
       <button class="bell" aria-label="Notifikasi"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
-      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Mahasiswa</b><small>Kelas D</small></div></div>
+      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Farhan Abdurrahman</b><small>Kelas D</small></div></div>
     </header>
 
     <main class="content">
@@ -77,8 +77,15 @@
           <div class="chart" id="metrics"></div>
         </section>
         <section class="card" aria-labelledby="t-roc">
-          <div class="head"><div><h2 id="t-roc">Kurva ROC</h2><p class="sub">Mendatar: false positive rate. Tegak: recall. Semua model terlatih.</p></div><span class="sample" data-sample>Data contoh</span></div>
-          <div class="chart" id="roc" data-roc-img="{{ url_for('static', filename='img/model_comparison_roc.png') }}"></div>
+          <div class="head">
+            <div><h2 id="t-roc">Kurva ROC &amp; PR</h2><p class="sub" id="curve-sub">Mendatar: false positive rate. Tegak: recall. Semua model terlatih.</p></div>
+            <div class="seg-tabs" id="curve-tabs" role="tablist" aria-label="Pilih jenis kurva">
+              <button type="button" class="seg-tab on" data-curve="roc" aria-selected="true">ROC</button>
+              <button type="button" class="seg-tab" data-curve="pr" aria-selected="false">PR</button>
+            </div>
+            <span class="sample" data-sample>Data contoh</span>
+          </div>
+          <div class="chart" id="roc" data-roc-img="{{ url_for('static', filename='img/model_comparison_roc.png') }}" data-pr-img="{{ url_for('static', filename='img/model_comparison_pr.png') }}"></div>
           <div class="stats" id="auc"></div>
         </section>
         <section class="card" aria-labelledby="t-ap">
@@ -92,7 +99,7 @@
       <div class="row r3">
         <section class="card" aria-labelledby="t-sec">
           <div class="head"><div><h2 id="t-sec">Sektor dengan risiko tertinggi</h2></div><span class="sample" data-sample>Data contoh</span></div>
-          <table>
+          <table class="tbl-sectors">
             <thead><tr><th scope="col">#</th><th scope="col">Sektor</th><th scope="col">Tingkat gagal bayar</th><th scope="col" class="r">%</th></tr></thead>
             <tbody id="sectors"></tbody>
           </table>
@@ -109,8 +116,87 @@
           <div class="cm" id="cm"></div>
         </section>
       </div>
+
+      <div class="row r4">
+        <section class="card" aria-labelledby="t-train">
+          <div class="head">
+            <div><h2 id="t-train">Kurva training &amp; validasi</h2><p class="sub" id="train-sub">Perkembangan loss dan accuracy selama pelatihan</p></div>
+          </div>
+          <div class="seg-tabs" id="train-tabs" role="tablist" aria-label="Pilih model kurva training"></div>
+          <div class="fig-box" id="train-fig"></div>
+          <div class="fig-meta" id="train-meta"></div>
+        </section>
+        <section class="card" aria-labelledby="t-exp">
+          <div class="head">
+            <div><h2 id="t-exp">Eksperimen E1–E4 &amp; kalibrasi</h2><p class="sub" id="exp-sub">Perbandingan tahap eksperimen, overfitting gap, dan kalibrasi Isotonic</p></div>
+            <div class="seg-tabs" id="exp-tabs" role="tablist" aria-label="Pilih tampilan eksperimen">
+              <button type="button" class="seg-tab on" data-exp="summary" aria-selected="true">E1–E4</button>
+              <button type="button" class="seg-tab" data-exp="stage" aria-selected="false">Kurva tahap</button>
+              <button type="button" class="seg-tab" data-exp="overfit" aria-selected="false">Overfitting</button>
+            </div>
+          </div>
+          <div id="exp-body"></div>
+        </section>
+      </div>
+
+      <div class="row r5">
+        <section class="card" aria-labelledby="t-shap">
+          <div class="head">
+            <div><h2 id="t-shap">Penjelasan global (SHAP)</h2><p class="sub" id="shap-sub">Kontribusi fitur teratas terhadap prediksi risiko</p></div>
+            <div class="seg-tabs" id="shap-tabs" role="tablist" aria-label="Pilih model SHAP">
+              <button type="button" class="seg-tab on" data-shap="fnn" aria-selected="true">FNN</button>
+              <button type="button" class="seg-tab" data-shap="xgb" aria-selected="false">XGBoost</button>
+              <button type="button" class="seg-tab" data-shap="rf" aria-selected="false">Random Forest</button>
+            </div>
+          </div>
+          <div class="fig-box" id="shap-fig"></div>
+          <p class="sub" style="margin-top:10px;" id="shap-note">Tenor pinjaman (<code>Term</code>) menjadi pendorong risiko paling dominan di seluruh model.</p>
+        </section>
+        <section class="card" aria-labelledby="t-err">
+          <div class="head">
+            <div><h2 id="t-err">Analisis kesalahan &amp; distribusi target</h2><p class="sub" id="err-sub">False negative rate &amp; false positive rate per segmen</p></div>
+            <div class="seg-tabs" id="err-tabs" role="tablist" aria-label="Pilih tampilan analisis kesalahan">
+              <button type="button" class="seg-tab on" data-err="table" aria-selected="true">Segmen</button>
+              <button type="button" class="seg-tab" data-err="chart" aria-selected="false">Grafik FN</button>
+              <button type="button" class="seg-tab" data-err="target" aria-selected="false">Target</button>
+            </div>
+          </div>
+          <div id="err-body"></div>
+        </section>
+      </div>
+
+      <div class="row r6">
+        <section class="card" aria-labelledby="t-mis">
+          <div class="head">
+            <div><h2 id="t-mis">Contoh salah klasifikasi</h2><p class="sub" id="mis-sub">Top 5 False Negative &amp; Top 5 False Positive per model</p></div>
+            <div class="seg-tabs" id="mis-view-tabs" role="tablist" aria-label="Mode tampilan contoh salah klasifikasi">
+              <button type="button" class="seg-tab on" data-mis-view="table" aria-selected="true">Tabel interaktif</button>
+              <button type="button" class="seg-tab" data-mis-view="img" aria-selected="false">Ringkasan gambar</button>
+            </div>
+          </div>
+          <div class="toolbar" id="mis-toolbar">
+            <div class="seg-tabs" id="mis-model-tabs" role="tablist" aria-label="Pilih model contoh salah klasifikasi"></div>
+            <div class="filters">
+              <select id="mis-err-filter" class="sel" aria-label="Saring jenis kesalahan">
+                <option value="all">Semua kesalahan (10)</option>
+                <option value="False Negative">False Negative saja</option>
+                <option value="False Positive">False Positive saja</option>
+              </select>
+            </div>
+          </div>
+          <div id="mis-body"></div>
+        </section>
+      </div>
     </main>
   </div>
 </div>
+
+<dialog class="fig-modal" id="fig-modal" aria-labelledby="fig-modal-title">
+  <div class="modal-head">
+    <b id="fig-modal-title">Pratinjau gambar</b>
+    <button type="button" class="btn" id="fig-modal-close">Tutup</button>
+  </div>
+  <img id="fig-modal-img" src="" alt="">
+</dialog>
 </body>
 </html>

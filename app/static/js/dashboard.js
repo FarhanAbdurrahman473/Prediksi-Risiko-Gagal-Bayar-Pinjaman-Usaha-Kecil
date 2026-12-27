@@ -61,7 +61,9 @@ const COL = ['#884DFF', '#0FA968', '#FF5B5B'];
 const TONE = ['#0A7FD8', '#0C8F59', '#7B3FF0', '#C26A00'];
 
 const $ = (s, r = document) => r.querySelector(s);
-const nf = (n, d = 0) => n.toLocaleString('id-ID', {minimumFractionDigits: d, maximumFractionDigits: d});
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const nf = (n, d = 0) => Number(n || 0).toLocaleString('id-ID', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const legend = s => `<div class="legend">${s.map(x => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')}</div>`;
 
 // Kurva halus (Catmull-Rom diubah menjadi Bezier)
@@ -155,15 +157,38 @@ function render(d, sample) {
   barChart($('#metrics'), {label: 'Perbandingan metrik semua model terlatih', labels: d.metrics.labels, series: d.metrics.series.map((s, k) => ({...s, color: colors[k] || COL[k]})), max: 1, step: .25, tick: v => v * 100 + '%', fmt: v => nf(v, 2)});
 
   const rocEl = $('#roc');
-  if (keys.length) {
-    rocEl.innerHTML = `<img class="roc-img" src="${rocEl.dataset.rocImg}" alt="Kurva ROC semua model terlatih">`;
-    $('#auc').className = 'auc-grid';
-    $('#auc').innerHTML = keys.map((k, i) => `<div><b>${nf(modelEntries[k].roc_auc || 0, 2)}</b><span class="sw" style="background:${colors[i]}"></span>ROC-AUC ${MODEL_LABELS[k]}</div>`).join('');
-  } else {
-    const fpr = nums(11, i => nf(i / 10, 1));
-    lineChart(rocEl, {id: 'rc', w: 300, label: 'Kurva ROC', labels: fpr, series: d.roc.series.map((s, k) => ({...s, color: ['#0095FF', '#0FA968'][k]})), max: 1, step: .25, every: 5, area: true, tick: v => nf(v, 2), fmt: v => 'recall ' + nf(v, 2)});
-    $('#auc').innerHTML = d.roc.series.map((s, k) => `<div><b>${nf(s.auc, 2)}</b><span class="sw" style="background:${['#0095FF', '#0FA968'][k]}"></span>AUC ${s.name}</div>`).join('');
+  let curveMode = 'roc';
+  function renderCurve() {
+    if (keys.length) {
+      const isPr = curveMode === 'pr';
+      const src = isPr ? rocEl.dataset.prImg : rocEl.dataset.rocImg;
+      const alt = isPr ? 'Kurva Precision-Recall semua model terlatih' : 'Kurva ROC semua model terlatih';
+      $('#curve-sub').textContent = isPr
+        ? 'Mendatar: recall. Tegak: precision. PR-AUC utama pada data timpang.'
+        : 'Mendatar: false positive rate. Tegak: recall. Semua model terlatih.';
+      rocEl.innerHTML = `<img class="roc-img" src="${src}" alt="${alt}" data-zoom-title="${alt}">`;
+      $('#auc').className = 'auc-grid';
+      const metricKey = isPr ? 'pr_auc' : 'roc_auc';
+      const metricLabel = isPr ? 'PR-AUC' : 'ROC-AUC';
+      $('#auc').innerHTML = keys.map((k, i) => `<div><b>${nf(modelEntries[k][metricKey] || 0, 2)}</b><span class="sw" style="background:${colors[i]}"></span>${metricLabel} ${MODEL_LABELS[k]}</div>`).join('');
+    } else {
+      const fpr = nums(11, i => nf(i / 10, 1));
+      lineChart(rocEl, {id: 'rc', w: 300, label: 'Kurva ROC', labels: fpr, series: d.roc.series.map((s, k) => ({...s, color: ['#0095FF', '#0FA968'][k]})), max: 1, step: .25, every: 5, area: true, tick: v => nf(v, 2), fmt: v => 'recall ' + nf(v, 2)});
+      $('#auc').innerHTML = d.roc.series.map((s, k) => `<div><b>${nf(s.auc, 2)}</b><span class="sw" style="background:${['#0095FF', '#0FA968'][k]}"></span>AUC ${s.name}</div>`).join('');
+    }
   }
+  $$('#curve-tabs .seg-tab').forEach(btn => {
+    btn.onclick = () => {
+      curveMode = btn.dataset.curve;
+      $$('#curve-tabs .seg-tab').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on);
+      });
+      renderCurve();
+    };
+  });
+  renderCurve();
 
   const sec = d.sectors, avg = k => sec.reduce((a, s) => a + s[k], 0) / sec.length;
   barChart($('#ap'), {label: 'Tingkat gagal bayar aktual dan rata-rata sektor', w: 300, labels: sec.map(s => s.short), series: [{name: 'Aktual', values: sec.map(s => s.actual), color: '#0FA968'}, {name: 'Rata-rata', values: sec.map(s => s.pred), color: '#884DFF'}], max: 30, step: 10, tick: v => v + '%', fmt: v => nf(v, 1) + '%'});
@@ -185,9 +210,9 @@ function render(d, sample) {
     : `<option value="${d.confusion.model}">${d.confusion.model}</option>`;
   cmSelect.value = d.best_model && keys.includes(d.best_model) ? d.best_model : (keys[0] || d.confusion.model);
 
-  function renderConfusion(c, label) {
+  function renderConfusion(c, label, thr) {
     const pr = c.tp / (c.tp + c.fp), rc = c.tp / (c.tp + c.fn);
-    $('#cm-model').textContent = label + ', data uji';
+    $('#cm-model').textContent = label + ', data uji' + (thr != null ? ` · ambang ${nf(thr, 2)}` : '');
     const cell = (v, base, cls) => `<div class="cell ${cls}"><b>${nf(v)}</b><small>${nf(v / base * 100, 1)}% baris</small></div>`;
     $('#cm').innerHTML = `<span></span><span class="h">Prediksi lunas</span><span class="h">Prediksi gagal bayar</span>
       <span class="h">Aktual lunas</span>${cell(c.tn, c.tn + c.fp, 'ok')}${cell(c.fp, c.tn + c.fp, 'bad')}
@@ -198,7 +223,7 @@ function render(d, sample) {
     const k = cmSelect.value, m = modelEntries[k];
     if (m && m.confusion_matrix) {
       const [[tn, fp], [fn, tp]] = m.confusion_matrix;
-      renderConfusion({model: MODEL_LABELS[k] || k, tn, fp, fn, tp}, MODEL_LABELS[k] || k);
+      renderConfusion({model: MODEL_LABELS[k] || k, tn, fp, fn, tp}, MODEL_LABELS[k] || k, m.threshold);
     } else {
       renderConfusion({...d.confusion, model: MODEL_LABELS[d.confusion.model] || d.confusion.model}, MODEL_LABELS[d.confusion.model] || d.confusion.model);
     }
@@ -207,13 +232,360 @@ function render(d, sample) {
   updateConfusion();
 }
 
-// Pencarian: menyaring tabel sektor dan menandai petak negara bagian
+// --- Bagian aset notebook tambahan (Kurva Training, Eksperimen, SHAP, Error Analysis, Misclassification) ---
+const TRAIN_ASSETS = {
+  fnn: {label: 'FNN', img: '/static/img/fnn_training_curve.png', desc: '60 epoch max, early stopping PR-AUC, class weight'},
+  tabnet: {label: 'TabNet', img: '/static/img/tabnet_training_curve.png', desc: 'Sequential attention tabular (n_d=n_a=16, n_steps=3)'},
+  xgboost: {label: 'XGBoost', img: '/static/img/xgb_training_curve.png', desc: 'Histogram boosting, early stopping 50 round pada aucpr'},
+  random_forest: {label: 'Random Forest', img: '/static/img/rf_training_curve.png', desc: '100 pohon (warm_start per 10), balanced_subsample'},
+  fnn_e4_no_term_realestate: {label: 'FNN E4', img: '/static/img/fnn_e4_training_curve.png', desc: 'Ablasi FNN tanpa fitur Term dan RealEstate'}
+};
+
+const SHAP_ASSETS = {
+  fnn: {label: 'FNN', img: '/static/img/shap_summary_fnn.png', note: 'Permutation SHAP pada 100 sampel uji FNN. Tenor (Term) dan lokasi/bank paling dominan.'},
+  xgb: {label: 'XGBoost', img: '/static/img/shap_summary_xgb.png', note: 'SHAP native (pred_contribs) pada 1.000 sampel uji XGBoost. Term, BankState, dan SBA_Portion dominan.'},
+  rf: {label: 'Random Forest', img: '/static/img/shap_summary_rf.png', note: 'TreeExplainer pada 200 sampel uji Random Forest. Term, RetainedJob, dan RealEstate paling berpengaruh.'}
+};
+
+function setupLightbox() {
+  const modal = $('#fig-modal');
+  if (!modal) return;
+  const imgEl = $('#fig-modal-img');
+  const titleEl = $('#fig-modal-title');
+  const closeBtn = $('#fig-modal-close');
+  document.addEventListener('click', e => {
+    const img = e.target.closest('.fig-box img, .roc-img');
+    if (!img) return;
+    imgEl.src = img.src;
+    imgEl.alt = img.alt || '';
+    titleEl.textContent = img.dataset.zoomTitle || img.alt || 'Pratinjau gambar';
+    if (typeof modal.showModal === 'function') modal.showModal();
+  });
+  closeBtn.addEventListener('click', () => modal.close());
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.close();
+  });
+}
+
+function renderTrainingPanel(metrics) {
+  const tabsEl = $('#train-tabs');
+  const figEl = $('#train-fig');
+  const metaEl = $('#train-meta');
+  if (!tabsEl || !figEl) return;
+
+  const models = (metrics && metrics.models) || {};
+  const valScores = (metrics && metrics.val_pr_auc) || {};
+  const avail = MODEL_ORDER.filter(k => TRAIN_ASSETS[k]);
+  let active = avail[0];
+
+  function draw() {
+    const info = TRAIN_ASSETS[active];
+    const m = models[active] || {};
+    const valPr = valScores[active];
+    $('#train-sub').textContent = info.desc;
+    figEl.innerHTML = `<img src="${info.img}" alt="Kurva training & validasi ${info.label}" data-zoom-title="Kurva Training & Validation — ${info.label}">`;
+    const items = [
+      valPr != null ? `<div><b>${nf(valPr, 4)}</b>PR-AUC Validasi</div>` : '',
+      m.pr_auc != null ? `<div><b>${nf(m.pr_auc, 4)}</b>PR-AUC Uji</div>` : '',
+      m.f1 != null ? `<div><b>${nf(m.f1, 4)}</b>F1 Uji</div>` : '',
+      m.roc_auc != null ? `<div><b>${nf(m.roc_auc, 4)}</b>ROC-AUC Uji</div>` : '',
+      m.threshold != null ? `<div><b>${nf(m.threshold, 2)}</b>Ambang F1</div>` : ''
+    ].filter(Boolean);
+    metaEl.innerHTML = items.join('');
+    $$('.seg-tab', tabsEl).forEach(b => {
+      const on = b.dataset.m === active;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+  }
+
+  tabsEl.innerHTML = avail.map(k => `<button type="button" class="seg-tab" data-m="${k}" aria-selected="${k === active}">${TRAIN_ASSETS[k].label}</button>`).join('');
+  $$('.seg-tab', tabsEl).forEach(b => { b.onclick = () => { active = b.dataset.m; draw(); }; });
+  draw();
+}
+
+function renderExperimentsPanel(metrics, experiments) {
+  const bodyEl = $('#exp-body');
+  const tabsEl = $('#exp-tabs');
+  if (!bodyEl || !tabsEl) return;
+
+  const expData = (metrics && metrics.experiments) || experiments || {};
+  const stageVal = expData.stage_val || (experiments && experiments.stage_val) || {};
+  const e3 = expData.e3_optuna || (experiments && experiments.fnn_e3) || {};
+  const calib = (metrics && metrics.calibration) || {};
+  const overfit = (metrics && metrics.overfitting) || [];
+
+  let mode = 'summary';
+  let overfitView = 'curves';
+
+  function draw() {
+    $$('.seg-tab', tabsEl).forEach(b => {
+      const on = b.dataset.exp === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+
+    if (mode === 'summary') {
+      $('#exp-sub').textContent = 'Perbandingan tahap eksperimen E1–E4 pada validasi dan hasil kalibrasi Isotonic FNN';
+      const rows = Object.entries(stageVal).map(([name, v]) => {
+        const pr = v.val_pr_auc || 0;
+        const w = Math.max(4, Math.min(100, pr * 100));
+        return `<tr>
+          <td><b>${esc(name)}</b></td>
+          <td class="r">${nf(v.val_acc || 0, 4)}</td>
+          <td><div class="bar" style="--c:#5B5CE6"><i style="width:${w}%"></i></div></td>
+          <td class="r">${nf(pr, 4)}</td>
+          <td class="r">${v.val_f1 != null ? nf(v.val_f1, 4) : '—'}</td>
+        </tr>`;
+      }).join('');
+
+      const bp = e3.best_params || {};
+      const paramChips = [
+        bp.dropout != null ? `dropout ${nf(bp.dropout, 2)}` : '',
+        bp.bs != null ? `batch ${bp.bs}` : '',
+        bp.lr != null ? `lr ${Number(bp.lr).toExponential(2)}` : '',
+        bp.wd != null ? `wd ${Number(bp.wd).toExponential(1)}` : ''
+      ].filter(Boolean).map(t => `<span class="chip">${esc(t)}</span>`).join('');
+
+      bodyEl.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="tbl-compact">
+            <thead><tr><th>Tahap Eksperimen</th><th class="r">Val Acc</th><th>Skala PR-AUC</th><th class="r">Val PR-AUC</th><th class="r">Val F1</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5" class="muted">Data eksperimen belum tersedia.</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div class="callouts">
+          <div class="callout mint">
+            <b>Kalibrasi Isotonic (FNN-ONNX)</b>
+            <div>Brier score turun <b>${nf(calib.brier_before || 0, 4)} → ${nf(calib.brier_after || 0, 4)}</b>, ambang terkalibrasi <b>${nf(calib.thr_cal || 0.39, 2)}</b>.</div>
+          </div>
+          <div class="callout lilac">
+            <b>Tuning Optuna E3 (${e3.n_trials || 20} trial · ${nf(e3.subset_size || 100000)} baris)</b>
+            <div>Val PR-AUC ${nf(e3.val_pr_auc || 0, 4)} · Val Acc ${nf(e3.val_accuracy || 0, 4)}</div>
+            <div class="chips">${paramChips}</div>
+          </div>
+        </div>`;
+    } else if (mode === 'stage') {
+      $('#exp-sub').textContent = 'Progres akurasi validasi per epoch/round & per tahap eksperimen E1–E4';
+      bodyEl.innerHTML = `
+        <div class="fig-box">
+          <img src="/static/img/validation_accuracy_by_stage.png" alt="Validation accuracy per stage dan eksperimen E1–E4" data-zoom-title="Validation Accuracy per Stage & Eksperimen E1–E4">
+        </div>`;
+    } else {
+      $('#exp-sub').textContent = 'Selisih performa train vs validasi (klik gambar untuk memperbesar)';
+      const imgSrc = overfitView === 'bar' ? '/static/img/overfitting_gap.png' : '/static/img/overfitting_gap_curves.png';
+      const imgAlt = overfitView === 'bar' ? 'Overfitting Gap Train vs Validation Accuracy' : 'Overfitting Gap per Training Stage';
+      const oRows = overfit.map(r => `<tr>
+        <td><b>${esc(r.model)}</b></td>
+        <td class="r">${nf(r.train_acc, 4)}</td>
+        <td class="r">${nf(r.val_acc, 4)}</td>
+        <td class="r"><span class="badge ${Math.abs(r.gap_acc) <= 0.03 ? 'ok-b' : 'fp'}">${r.gap_acc >= 0 ? '+' : ''}${nf(r.gap_acc, 4)}</span></td>
+        <td class="r">${nf(r.val_pr_auc, 4)}</td>
+      </tr>`).join('');
+      bodyEl.innerHTML = `
+        <div class="toolbar">
+          <div class="seg-tabs">
+            <button type="button" class="seg-tab ${overfitView === 'curves' ? 'on' : ''}" data-ov="curves">Kurva Gap per Tahap</button>
+            <button type="button" class="seg-tab ${overfitView === 'bar' ? 'on' : ''}" data-ov="bar">Batang Train vs Val</button>
+          </div>
+        </div>
+        <div class="fig-box"><img src="${imgSrc}" alt="${imgAlt}" data-zoom-title="${imgAlt}"></div>
+        ${oRows ? `<div class="tbl-scroll" style="margin-top:12px;"><table class="tbl-compact">
+          <thead><tr><th>Model</th><th class="r">Train Acc</th><th class="r">Val Acc</th><th class="r">Gap Acc</th><th class="r">Val PR-AUC</th></tr></thead>
+          <tbody>${oRows}</tbody>
+        </table></div>` : ''}`;
+      $$('[data-ov]', bodyEl).forEach(b => { b.onclick = () => { overfitView = b.dataset.ov; draw(); }; });
+    }
+  }
+
+  $$('.seg-tab', tabsEl).forEach(b => { b.onclick = () => { mode = b.dataset.exp; draw(); }; });
+  draw();
+}
+
+function renderShapPanel() {
+  const tabsEl = $('#shap-tabs');
+  const figEl = $('#shap-fig');
+  const noteEl = $('#shap-note');
+  if (!tabsEl || !figEl) return;
+
+  let active = 'fnn';
+  function draw() {
+    const item = SHAP_ASSETS[active];
+    $$('.seg-tab', tabsEl).forEach(b => {
+      const on = b.dataset.shap === active;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+    figEl.innerHTML = `<img src="${item.img}" alt="SHAP Summary ${item.label}" data-zoom-title="SHAP Feature Importance — ${item.label}">`;
+    noteEl.textContent = item.note;
+  }
+  $$('.seg-tab', tabsEl).forEach(b => { b.onclick = () => { active = b.dataset.shap; draw(); }; });
+  draw();
+}
+
+function renderErrorPanel(errData) {
+  const bodyEl = $('#err-body');
+  const tabsEl = $('#err-tabs');
+  if (!bodyEl || !tabsEl) return;
+
+  const rows = (errData && errData.rows) || [];
+  const models = Array.from(new Set(rows.map(r => r.model)));
+  const segs = Array.from(new Set(rows.map(r => r.segment)));
+  let mode = 'table';
+  let selModel = models[0] || 'FNN';
+  let selSeg = segs[0] || 'RealEstate';
+
+  function draw() {
+    $$('.seg-tab', tabsEl).forEach(b => {
+      const on = b.dataset.err === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+
+    if (mode === 'table') {
+      $('#err-sub').textContent = 'False negative rate (gagal bayar lolos) & false positive rate per segmen';
+      const filtered = rows
+        .filter(r => r.model === selModel && r.segment === selSeg)
+        .sort((a, b) => (b.fn_rate || 0) - (a.fn_rate || 0));
+
+      const trs = filtered.slice(0, 12).map(r => `<tr>
+        <td><b>${esc(r.segment_value)}</b></td>
+        <td class="r">${nf(r.n)}</td>
+        <td class="r">${nf(r.actual_pos)}</td>
+        <td class="r">${nf(r.fn)}</td>
+        <td class="r"><span class="badge fn">${nf((r.fn_rate || 0) * 100, 1)}%</span></td>
+        <td class="r"><span class="badge fp">${nf((r.fp_rate || 0) * 100, 1)}%</span></td>
+      </tr>`).join('');
+
+      bodyEl.innerHTML = `
+        <div class="toolbar">
+          <div class="filters">
+            <select id="err-seg-sel" class="sel" aria-label="Pilih segmen">${segs.map(s => `<option value="${esc(s)}" ${s === selSeg ? 'selected' : ''}>Segmen: ${esc(s)}</option>`).join('')}</select>
+            <select id="err-mod-sel" class="sel" aria-label="Pilih model">${models.map(m => `<option value="${esc(m)}" ${m === selModel ? 'selected' : ''}>Model: ${esc(m)}</option>`).join('')}</select>
+          </div>
+          <span class="sub">${filtered.length > 12 ? `Menampilkan 12 dari ${filtered.length} nilai` : `${filtered.length} kategori`}</span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="tbl-compact">
+            <thead><tr><th>Nilai Segmen</th><th class="r">Total</th><th class="r">Gagal Bayar</th><th class="r">FN</th><th class="r">FN Rate</th><th class="r">FP Rate</th></tr></thead>
+            <tbody>${trs || '<tr><td colspan="6" class="muted">Data analisis kesalahan belum tersedia.</td></tr>'}</tbody>
+          </table>
+        </div>`;
+
+      const segSel = $('#err-seg-sel', bodyEl);
+      const modSel = $('#err-mod-sel', bodyEl);
+      if (segSel) segSel.onchange = () => { selSeg = segSel.value; draw(); };
+      if (modSel) modSel.onchange = () => { selModel = modSel.value; draw(); };
+    } else if (mode === 'chart') {
+      $('#err-sub').textContent = 'Heatmap sektor & grafik batang FN rate per segmen untuk kelima model';
+      bodyEl.innerHTML = `<div class="fig-box"><img src="/static/img/error_analysis.png" alt="Analisis kesalahan per segmen" data-zoom-title="Analisis Kesalahan — False Negative Rate per Segmen"></div>`;
+    } else {
+      $('#err-sub').textContent = 'Proporsi target MIS_Status (PIF vs CHGOFF) pada dataset mentah SBA';
+      bodyEl.innerHTML = `<div class="fig-box"><img src="/static/img/target_distribution.png" alt="Distribusi target MIS_Status" data-zoom-title="Distribusi Target MIS_Status"></div>`;
+    }
+  }
+
+  $$('.seg-tab', tabsEl).forEach(b => { b.onclick = () => { mode = b.dataset.err; draw(); }; });
+  draw();
+}
+
+let misFilterText = '';
+let redrawMis = null;
+function renderMisclassificationPanel(misData) {
+  const viewTabs = $('#mis-view-tabs');
+  const modelTabs = $('#mis-model-tabs');
+  const toolbar = $('#mis-toolbar');
+  const errSel = $('#mis-err-filter');
+  const bodyEl = $('#mis-body');
+  if (!viewTabs || !modelTabs || !bodyEl) return;
+
+  const rows = (misData && misData.rows) || [];
+  const models = Array.from(new Set(rows.map(r => r.model)));
+  let view = 'table';
+  let selModel = models[0] || 'FNN';
+  let errType = 'all';
+
+  function draw() {
+    $$('.seg-tab', viewTabs).forEach(b => {
+      const on = b.dataset.misView === view;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+    toolbar.hidden = view !== 'table';
+
+    if (view === 'img') {
+      bodyEl.innerHTML = `<div class="fig-box"><img src="/static/img/misclassification_examples.png" alt="Ringkasan contoh salah klasifikasi 5 model" data-zoom-title="Contoh Salah Klasifikasi per Model (Top 5 FN + Top 5 FP)"></div>`;
+      return;
+    }
+
+    $$('.seg-tab', modelTabs).forEach(b => {
+      const on = b.dataset.misM === selModel;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+
+    const filtered = rows.filter(r => {
+      if (r.model !== selModel) return false;
+      if (errType !== 'all' && r.error !== errType) return false;
+      if (misFilterText) {
+        const hay = `${r.row_id} ${r.sector} ${r.state} ${r.new_exist} ${r.urban_rural} ${r.error}`.toLowerCase();
+        if (!hay.includes(misFilterText)) return false;
+      }
+      return true;
+    });
+
+    const trs = filtered.map(r => {
+      const isFn = r.error === 'False Negative';
+      const cls = isFn ? 'fn' : 'fp';
+      const pct = Math.min(100, Math.max(0, (r.prob || 0) * 100));
+      const thrPct = Math.min(100, Math.max(0, (r.threshold || 0.5) * 100));
+      const chips = [
+        `Term ${r.term} bln`,
+        `GrAppv USD ${nf(r.gr_appv)}`,
+        `SBA ${nf((r.sba_portion || 0) * 100)}%`,
+        `Sektor ${r.sector}`,
+        `${r.state}`,
+        `${r.new_exist}`,
+        `${r.urban_rural}`
+      ].map(t => `<span class="chip">${esc(t)}</span>`).join('');
+
+      return `<tr>
+        <td><span class="badge ${cls}">${esc(r.error)}</span></td>
+        <td class="r">#${r.row_id}</td>
+        <td><b>${esc(r.actual)} → ${esc(r.predicted)}</b></td>
+        <td class="prob-cell">
+          <div><b>${nf(r.prob, 3)}</b> <span class="sub">(thr ${nf(r.threshold, 2)})</span></div>
+          <div class="prob-bar"><i class="${cls}" style="width:${pct}%"></i><span class="prob-thr" style="left:${thrPct}%"></span></div>
+        </td>
+        <td><div class="chips">${chips}</div></td>
+      </tr>`;
+    }).join('');
+
+    bodyEl.innerHTML = `<div class="tbl-scroll">
+      <table class="tbl-compact">
+        <thead><tr><th>Tipe Error</th><th class="r">RowID</th><th>Aktual → Pred</th><th>Probabilitas</th><th>Fitur Pinjaman</th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="5" class="muted">Tidak ada contoh salah klasifikasi yang cocok.</td></tr>'}</tbody>
+      </table>
+    </div>`;
+  }
+
+  modelTabs.innerHTML = models.map(m => `<button type="button" class="seg-tab" data-mis-m="${esc(m)}" aria-selected="${m === selModel}">${esc(m)}</button>`).join('');
+  $$('.seg-tab', modelTabs).forEach(b => { b.onclick = () => { selModel = b.dataset.misM; draw(); }; });
+  $$('.seg-tab', viewTabs).forEach(b => { b.onclick = () => { view = b.dataset.misView; draw(); }; });
+  if (errSel) errSel.onchange = () => { errType = errSel.value; draw(); };
+  redrawMis = draw;
+  draw();
+}
+
+// Pencarian: menyaring tabel sektor, menandai petak negara bagian, dan menyaring salah klasifikasi
 $('#q').addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase();
   let n = 0;
   document.querySelectorAll('#sectors tr').forEach(r => { const h = !q || r.dataset.n.includes(q); r.hidden = !h; n += h; });
   $('#none').hidden = n > 0;
   document.querySelectorAll('.tile').forEach(t => t.classList.toggle('hit', !!q && t.dataset.s.toLowerCase() === q));
+  misFilterText = q;
+  if (redrawMis) redrawMis();
 });
 
 // Ekspor tabel sektor ke CSV
@@ -232,12 +604,31 @@ const toggle = open => { document.body.classList.toggle('nav-open', open); menu.
 menu.addEventListener('click', () => toggle(!document.body.classList.contains('nav-open')));
 document.querySelectorAll('#sidebar a').forEach(a => a.addEventListener('click', () => toggle(false)));
 
+setupLightbox();
+
+const optJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+
 Promise.all([
   fetch(DATA_URL).then(r => r.ok ? r.json() : Promise.reject()),
-  fetch(METRICS_URL).then(r => r.ok ? r.json() : {})
-]).then(([d, metrics]) => {
+  fetch(METRICS_URL).then(r => r.ok ? r.json() : {}),
+  optJson('/api/experiments'),
+  optJson('/static/data/error_analysis.json'),
+  optJson('/static/data/misclassification_examples.json')
+]).then(([d, metrics, experiments, errData, misData]) => {
   d.models = metrics.models || {};
   d.best_model = metrics.best_model;
   render(d, false);
-}).catch(() => render(SAMPLE, true));
+  renderTrainingPanel(metrics);
+  renderExperimentsPanel(metrics, experiments);
+  renderShapPanel();
+  renderErrorPanel(errData);
+  renderMisclassificationPanel(misData);
+}).catch(() => {
+  render(SAMPLE, true);
+  renderTrainingPanel({});
+  renderExperimentsPanel({}, {});
+  renderShapPanel();
+  renderErrorPanel({});
+  renderMisclassificationPanel({});
+});
 })();

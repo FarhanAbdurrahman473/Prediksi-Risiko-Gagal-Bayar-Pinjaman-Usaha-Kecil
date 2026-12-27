@@ -10,7 +10,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;str
 
 /* Sidebar */
 .sidebar{position:sticky;top:0;height:100vh;padding:28px 20px;display:flex;flex-direction:column;gap:28px;background:#fff}
-.brand{display:flex;align-items:center;gap:14px;padding-left:8px;font-size:24px;font-weight:700;text-decoration:none}
+.brand{display:flex;align-items:center;gap:12px;padding-left:8px;font-size:18px;line-height:1.2;font-weight:700;text-decoration:none}
 .logo{width:42px;height:42px;border-radius:10px;background:var(--indigo);color:#fff;display:grid;place-items:center}
 nav{display:grid;gap:6px}
 nav a{display:flex;align-items:center;gap:16px;padding:12px 18px;border-radius:10px;color:var(--mute);font-weight:500;text-decoration:none}
@@ -32,7 +32,7 @@ nav a[aria-current]{background:var(--indigo);color:#fff;box-shadow:0 10px 20px -
 .flag{width:20px;height:20px;border-radius:50%;background:linear-gradient(#E11D2F 50%,#fff 50%);border:1px solid var(--line)}
 .bell{position:relative;width:40px;height:40px;border:0;border-radius:10px;background:#FFF4DE;color:#B45309;display:grid;place-items:center;cursor:pointer}
 .bell::after{content:"";position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#FF5B5B}
-.user{display:flex;align-items:center;gap:12px}
+.user{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .user b{display:block;font-size:13px;line-height:1.3}
 .user small{color:var(--mute);font-size:12px}
 .avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:var(--indigo);background:#E4E4FB}
@@ -89,7 +89,7 @@ th{padding:6px 8px;text-align:left;font-weight:400;font-size:12px;color:var(--mu
 td{padding:12px 8px;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
 .r{text-align:right}
-td:nth-child(3){width:34%}
+.tbl-sectors td:nth-child(3){width:34%}
 .bar{height:4px;border-radius:4px;background:color-mix(in srgb,var(--c) 18%,#fff)}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--c)}
 .badge{display:inline-block;padding:1px 10px;border:1px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c);font-size:12px;font-weight:500}
@@ -119,8 +119,61 @@ td:nth-child(3){width:34%}
 .cm-s b{display:block;color:var(--navy);font-size:16px}
 
 /* Responsif */
+.r4{grid-template-columns:1.05fr 1fr}
+.r5{grid-template-columns:.95fr 1.25fr}
+.r6{grid-template-columns:1fr}
+
+/* Tab & Kontrol Kartu Tambahan */
+.seg-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.head .seg-tabs{margin-bottom:0;margin-left:auto}
+.seg-tab{padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--mute);font:500 12px var(--font);cursor:pointer;white-space:nowrap}
+.seg-tab:hover{background:var(--bg);color:var(--navy)}
+.seg-tab.on{background:var(--indigo);color:#fff;border-color:var(--indigo);box-shadow:0 6px 14px -6px rgba(91,92,230,.55)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.toolbar .seg-tabs{margin-bottom:0}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sel{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font:500 12px var(--font)}
+
+/* Wadah Gambar Laporan */
+.fig-box{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;overflow:hidden}
+.fig-box img{display:block;width:100%;height:auto;border-radius:8px}
+.fig-box img[data-zoom-title],.roc-img[data-zoom-title]{cursor:zoom-in}
+.fig-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:var(--mute)}
+.fig-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.fig-meta b{display:block;color:var(--navy);font-size:14px}
+
+/* Ringkasan Eksperimen, Kalibrasi, & Salah Klasifikasi */
+.callouts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.callout{padding:12px 14px;border-radius:12px;font-size:12px;color:#3F4A5F}
+.callout b{display:block;font-size:13px;color:var(--navy);margin-bottom:2px}
+.callout.mint{background:#DCFCE7}
+.callout.lilac{background:#F3E8FF}
+.callout.peach{background:#FFF4DE}
+.callout .chips{margin-top:6px}
+.tbl-scroll{overflow-x:auto}
+.tbl-compact th{padding:6px 8px;font-size:11px;white-space:nowrap}
+.tbl-compact td{padding:9px 8px;font-size:12px;vertical-align:middle}
+.badge.fn{--c:#C81E3A;background:#FFE2E5;border-color:#FA5A7D;color:#C81E3A}
+.badge.fp{--c:#B45309;background:#FFF4DE;border-color:#F2784B;color:#B45309}
+.badge.ok-b{--c:#0C8F59;background:#DCFCE7;border-color:#22A44A;color:#0C8F59}
+.prob-cell{min-width:120px}
+.prob-bar{position:relative;height:6px;margin-top:4px;border-radius:6px;background:#EDE9FE;overflow:visible}
+.prob-bar i{display:block;height:100%;border-radius:6px;background:var(--indigo)}
+.prob-bar i.fn{background:#FA5A7D}
+.prob-bar i.fp{background:#F2784B}
+.prob-thr{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--navy);border-radius:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);font-size:11px;white-space:nowrap}
+
+/* Lightbox Gambar */
+dialog.fig-modal{max-width:min(1120px,94vw);max-height:90vh;margin:auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 24px 60px rgba(27,31,75,.28)}
+dialog.fig-modal::backdrop{background:rgba(27,31,75,.55);backdrop-filter:blur(2px)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.modal-head b{font-size:14px;color:var(--navy)}
+.fig-modal img{display:block;max-width:100%;max-height:calc(90vh - 80px);width:auto;height:auto;margin:0 auto;border-radius:8px}
+
 @media(max-width:1200px){
-  .r1{grid-template-columns:1fr}
+  .r1,.r4,.r5{grid-template-columns:1fr}
   .r2,.r3{grid-template-columns:1fr 1fr}
   .r2>:first-child,.r3>:first-child{grid-column:1/-1}
 }
@@ -134,7 +187,7 @@ td:nth-child(3){width:34%}
   .lang,.user div{display:none}
 }
 @media(max-width:760px){
-  .r2,.r3{grid-template-columns:1fr}
+  .r2,.r3,.callouts{grid-template-columns:1fr}
   .r2>:first-child,.r3>:first-child{grid-column:auto}
   .top h1{font-size:22px}
   .search{flex:1;min-width:0}

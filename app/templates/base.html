@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title or 'Timbang — Risiko pinjaman' }}</title>
+<title>{{ title or 'Resiko pinjaman' }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,7 +28,7 @@
 
 <div class="app">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Timbang</a>
+    <a class="brand" href="{{ url_for('dashboard_page') }}"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Resiko pinjaman</a>
     <nav aria-label="Menu utama">
       <a href="{{ url_for('dashboard_page') }}" {% if active=='dashboard' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</a>
       <a href="{{ url_for('index') }}" {% if active=='assess' %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-assess"/></svg>Penilaian</a>
@@ -48,10 +48,10 @@
   <div class="main">
     <header class="top">
       <button class="menu-btn" id="menu" aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
-      <h1>{{ page_title or title or 'Timbang' }}</h1>
+      <h1>{{ page_title or title or 'Resiko pinjaman' }}</h1>
       <div class="top-spacer"></div>
       <span class="lang"><i class="flag" aria-hidden="true"></i>Indonesia</span>
-      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Mahasiswa</b><small>Kelas D</small></div></div>
+      <div class="user"><span class="avatar" aria-hidden="true">KD</span><div><b>Farhan Abdurrahman</b><small>Kelas D</small></div></div>
     </header>
 
     <main class="content">

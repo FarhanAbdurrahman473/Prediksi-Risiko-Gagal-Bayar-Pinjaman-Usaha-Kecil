@@ -1,5 +1,5 @@
 ﻿{% extends "base.html" %}
-{% set title = "Perbandingan model — Timbang" %}
+{% set title = "Perbandingan model — Resiko pinjaman" %}
 {% block content %}
 <p class="eyebrow">Kinerja model</p>
 <h1 class="page-h1">Model mana yang lebih baik</h1>
@@ -60,6 +60,58 @@
   </div>
 </div>
 
+<div class="grid-2 section">
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="head" style="margin-bottom:10px;">
+        <div><div class="chart-title">Kurva training &amp; validasi</div><p class="chart-desc" id="m-train-desc" style="margin:0;">Loss dan accuracy per epoch / boosting round.</p></div>
+      </div>
+      <div class="seg-tabs" id="m-train-tabs" role="tablist"></div>
+      <div class="fig-box" id="m-train-fig"></div>
+    </div>
+  </div>
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="head" style="margin-bottom:10px;">
+        <div><div class="chart-title">Penjelasan global (SHAP)</div><p class="chart-desc" id="m-shap-desc" style="margin:0;">Fitur paling berpengaruh pada prediksi model.</p></div>
+        <div class="seg-tabs" id="m-shap-tabs" role="tablist">
+          <button type="button" class="seg-tab on" data-mshap="fnn" aria-selected="true">FNN</button>
+          <button type="button" class="seg-tab" data-mshap="xgb" aria-selected="false">XGBoost</button>
+          <button type="button" class="seg-tab" data-mshap="rf" aria-selected="false">Random Forest</button>
+        </div>
+      </div>
+      <div class="fig-box" id="m-shap-fig"></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2 section">
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="chart-title">Tahap eksperimen E1–E4 (validasi FNN)</div>
+      <p class="chart-desc">Pengaruh bobot kelas (E2), tuning Optuna (E3), dan ablasi fitur <code>Term</code> + <code>RealEstate</code> (E4).</p>
+      <div class="table-wrap">
+        <table class="data-table compact" id="exp-stage-table">
+          <thead><tr><th>Eksperimen</th><th class="num">Val Acc</th><th class="num">Val PR-AUC</th><th class="num">Val F1</th></tr></thead>
+          <tbody id="exp-stage-body"></tbody>
+        </table>
+      </div>
+      <p class="chart-note" id="exp-e3-note"></p>
+    </div>
+  </div>
+  <div class="card pad">
+    <div class="chart-block">
+      <div class="chart-title">Progres validasi &amp; overfitting gap</div>
+      <p class="chart-desc">Perbandingan stabilitas akurasi validasi dan selisih akurasi train–validasi sepanjang pelatihan.</p>
+      <div class="seg-tabs" id="m-diag-tabs" role="tablist">
+        <button type="button" class="seg-tab on" data-mdiag="stage" aria-selected="true">Tahapan validasi</button>
+        <button type="button" class="seg-tab" data-mdiag="overfit" aria-selected="false">Kurva overfitting gap</button>
+      </div>
+      <div class="fig-box" id="m-diag-fig"></div>
+    </div>
+  </div>
+</div>
+
 <div class="section card pad">
   <div class="chart-block">
     <div class="chart-title">Model yang dipakai di aplikasi ini</div>
@@ -81,7 +133,10 @@
   const ORDER = ['fnn','tabnet','xgboost','random_forest','fnn_e4_no_term_realestate'];
   const summary = document.getElementById('model-summary');
   try{
-    const metrics = await getJSON('/api/metrics');
+    const [metrics, meta] = await Promise.all([
+      getJSON('/api/metrics'),
+      getJSON('/api/meta').catch(() => ({available_models: ['fnn']}))
+    ]);
     const models = metrics.models || {};
     const keys = ORDER.filter(k => models[k]);
     const best = metrics.best_model || 'xgboost';
@@ -124,14 +179,70 @@
     }).join('');
 
     const calib = metrics.calibration || {};
+    const deployed = (meta && meta.available_models && meta.available_models.length) ? meta.available_models : ['fnn'];
+    const deployedLabels = deployed.map(m => `<b>${escapeHtml(LABELS[m] || m.toUpperCase())}</b>`).join(' dan ');
     document.getElementById('deploy-note').innerHTML =
-      `Aplikasi ini men-deploy <b>FNN + entity embedding</b> melalui <code>fnn.onnx</code> ` +
-      `(ONNX Runtime, tanpa <code>torch</code> di server) dengan kalibrasi Isotonic dan ambang terkalibrasi ` +
-      `<b>${fmt2.format(calib.thr_cal || 0.39)}</b>. ` +
-      `Meskipun <b>${escapeHtml(LABELS[best] || best)}</b> unggul pada validasi, FNN dipilih untuk deployment ` +
-      `karena ukuran paket jauh lebih ringan, satu pipeline preprocessing dengan web, serta inference cepat ` +
-      `dan dapat dijelaskan per prediksi. Selisih PR-AUC uji FNN (${fmt2.format(models.fnn.pr_auc || 0)}) ` +
-      `terhadap ${escapeHtml(LABELS[best] || best)} (${fmt2.format(bestM.pr_auc || 0)}) kecil.`;
+      `Aplikasi ini men-deploy ${deployedLabels} melalui format ONNX (<code>onnxruntime</code>, tanpa <code>torch</code> atau <code>xgboost</code> di server) agar tetap ringan dan aman di batas memori gratis 512 MB. ` +
+      `Model <b>FNN</b> menggunakan kalibrasi Isotonic (ambang terkalibrasi <b>${fmt2.format(calib.thr_cal || 0.39)}</b>), sedangkan <b>TabNet</b> memakai ambang <b>${fmt2.format((models.tabnet && models.tabnet.threshold) || 0.77)}</b>. ` +
+      `Keduanya dapat dipilih langsung di halaman <a href="{{ url_for('index') }}">Penilaian</a> dan <a href="{{ url_for('batch_page') }}">Unggah massal</a>. ` +
+      `<b>XGBoost</b> dan <b>Random Forest</b> hanya ditampilkan pada perbandingan evaluasi karena belum diekspor ke artefak inferensi ringan dan akan menambah beban dependensi/memori server.`;
+
+    // Eksperimen E1-E4
+    const exp = metrics.experiments || {};
+    const stageVal = exp.stage_val || {};
+    document.getElementById('exp-stage-body').innerHTML = Object.entries(stageVal).map(([name, v]) => `<tr>
+      <td>${escapeHtml(name)}</td>
+      <td class="num">${fmt3.format(v.val_acc || 0)}</td>
+      <td class="num">${fmt3.format(v.val_pr_auc || 0)}</td>
+      <td class="num">${v.val_f1 != null ? fmt3.format(v.val_f1) : '—'}</td>
+    </tr>`).join('');
+    const e3 = exp.e3_optuna || {};
+    if (e3.best_params) {
+      document.getElementById('exp-e3-note').textContent =
+        `Optuna E3 (${e3.n_trials || 20} trial pada ${fmtInt.format(e3.subset_size || 100000)} baris): ` +
+        `dropout=${fmt2.format(e3.best_params.dropout || 0)}, batch=${e3.best_params.bs}, lr=${Number(e3.best_params.lr).toExponential(2)}.`;
+    }
+
+    // Tab training curves
+    const TRAIN_FIGS = [
+      {k:'fnn', label:'FNN', img:'/static/img/fnn_training_curve.png'},
+      {k:'tabnet', label:'TabNet', img:'/static/img/tabnet_training_curve.png'},
+      {k:'xgb', label:'XGBoost', img:'/static/img/xgb_training_curve.png'},
+      {k:'rf', label:'Random Forest', img:'/static/img/rf_training_curve.png'},
+      {k:'fnn_e4', label:'FNN E4', img:'/static/img/fnn_e4_training_curve.png'}
+    ];
+    let curTrain = 'fnn';
+    const tTabs = document.getElementById('m-train-tabs');
+    tTabs.innerHTML = TRAIN_FIGS.map(x => `<button type="button" class="seg-tab ${x.k===curTrain?'on':''}" data-t="${x.k}">${x.label}</button>`).join('');
+    const renderTrainFig = () => {
+      const item = TRAIN_FIGS.find(x => x.k === curTrain) || TRAIN_FIGS[0];
+      document.getElementById('m-train-fig').innerHTML = `<img src="${item.img}" alt="Kurva training ${item.label}">`;
+      tTabs.querySelectorAll('.seg-tab').forEach(b => b.classList.toggle('on', b.dataset.t === curTrain));
+    };
+    tTabs.querySelectorAll('.seg-tab').forEach(b => b.onclick = () => { curTrain = b.dataset.t; renderTrainFig(); });
+    renderTrainFig();
+
+    // Tab SHAP
+    const SHAP_FIGS = {fnn:'/static/img/shap_summary_fnn.png', xgb:'/static/img/shap_summary_xgb.png', rf:'/static/img/shap_summary_rf.png'};
+    let curShap = 'fnn';
+    const sTabs = document.getElementById('m-shap-tabs');
+    const renderShapFig = () => {
+      document.getElementById('m-shap-fig').innerHTML = `<img src="${SHAP_FIGS[curShap]}" alt="SHAP summary ${curShap.toUpperCase()}">`;
+      sTabs.querySelectorAll('.seg-tab').forEach(b => b.classList.toggle('on', b.dataset.mshap === curShap));
+    };
+    sTabs.querySelectorAll('.seg-tab').forEach(b => b.onclick = () => { curShap = b.dataset.mshap; renderShapFig(); });
+    renderShapFig();
+
+    // Tab Diagnostik validasi & overfitting
+    const DIAG_FIGS = {stage:'/static/img/validation_accuracy_by_stage.png', overfit:'/static/img/overfitting_gap_curves.png'};
+    let curDiag = 'stage';
+    const dTabs = document.getElementById('m-diag-tabs');
+    const renderDiagFig = () => {
+      document.getElementById('m-diag-fig').innerHTML = `<img src="${DIAG_FIGS[curDiag]}" alt="Diagnostik pelatihan">`;
+      dTabs.querySelectorAll('.seg-tab').forEach(b => b.classList.toggle('on', b.dataset.mdiag === curDiag));
+    };
+    dTabs.querySelectorAll('.seg-tab').forEach(b => b.onclick = () => { curDiag = b.dataset.mdiag; renderDiagFig(); });
+    renderDiagFig();
   }catch(e){
     summary.textContent = 'Metrik model belum tersedia.';
     console.error(e);

@@ -163,6 +163,14 @@ def api_metrics():
     return jsonify({"status": "not_available", "message": "metrics.json belum ada. Jalankan notebook training."})
 
 
+@app.get("/api/experiments")
+def api_experiments():
+    exp_path = ROOT / "models" / "experiments.json"
+    if exp_path.exists():
+        return jsonify(load_json(exp_path))
+    return jsonify({"status": "not_available", "message": "experiments.json belum ada. Jalankan notebook training."})
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "models": service.available_models}

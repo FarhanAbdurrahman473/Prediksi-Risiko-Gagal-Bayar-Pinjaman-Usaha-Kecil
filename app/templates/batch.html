@@ -1,5 +1,5 @@
 ﻿{% extends "base.html" %}
-{% set title = "Unggah massal — Timbang" %}
+{% set title = "Unggah massal — Resiko pinjaman" %}
 {% block content %}
 <p class="eyebrow">Penilaian massal</p>
 <h1 class="page-h1">Nilai banyak pengajuan sekaligus</h1>
@@ -66,6 +66,7 @@ TX,TX,236220,240,3,2,0,3,1,2,N,N,250000,200000</pre>
 <script>
 (function(){
   const form = document.getElementById('batch-form');
+  const modelSelect = document.getElementById('batch-model');
   const status = document.getElementById('batch-status');
   const resultWrap = document.getElementById('batch-result');
   const tbody = document.getElementById('batch-tbody');
@@ -74,6 +75,11 @@ TX,TX,236220,240,3,2,0,3,1,2,N,N,250000,200000</pre>
   let lastBlobUrl = null;
   let rows = [];
   let sortDesc = true;
+
+  getJSON('/api/meta').then(meta => {
+    const models = (meta && meta.available_models && meta.available_models.length) ? meta.available_models : ['fnn'];
+    modelSelect.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m.toUpperCase())}</option>`).join('');
+  }).catch(() => {});
 
   function setStatus(msg, kind){
     status.textContent = msg || '';

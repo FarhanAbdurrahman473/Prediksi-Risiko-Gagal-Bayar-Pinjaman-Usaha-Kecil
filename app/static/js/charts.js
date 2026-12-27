@@ -40,7 +40,7 @@
         ctx.fillStyle = 'rgba(38,43,49,0.06)';
         ctx.fillRect(x1, chartArea.top, x2-x1, chartArea.bottom-chartArea.top);
         ctx.fillStyle = 'rgba(38,43,49,0.65)';
-        ctx.font = '12px "Public Sans", sans-serif';
+        ctx.font = '12px "Poppins", system-ui, sans-serif';
         ctx.fillText('Resesi besar 2008–2009', x1+6, chartArea.top+14);
         ctx.restore();
       }
