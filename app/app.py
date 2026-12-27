@@ -92,7 +92,7 @@ def about_page():
 @app.get("/api/meta")
 def api_meta():
     meta = service.meta or _default_meta()
-    meta["available_models"] = service.available_models or ["fnn", "tabnet"]
+    meta["available_models"] = service.available_models or ["fnn"]
     meta["model_loaded"] = bool(service.available_models)
     meta["thresholds"] = {m: service.threshold_for(m) for m in meta["available_models"]}
     meta["base_values"] = {m: service.base_value_for(m) for m in meta["available_models"]}

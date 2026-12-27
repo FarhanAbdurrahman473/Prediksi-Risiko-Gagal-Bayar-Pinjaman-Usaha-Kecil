@@ -4,6 +4,14 @@
 // Jika file ini ada, dashboard memakai data asli. Jika tidak, dipakai SAMPLE
 // dan label "Data contoh" tampil di setiap kartu. Bentuk SAMPLE = bentuk JSON.
 const DATA_URL = '/static/data/dashboard.json';
+const METRICS_URL = '/api/metrics';
+const MODEL_ORDER = ['fnn', 'tabnet', 'xgboost', 'random_forest', 'fnn_e4_no_term_realestate'];
+const MODEL_LABELS = {
+  fnn: 'FNN', tabnet: 'TabNet', xgboost: 'XGBoost',
+  random_forest: 'Random Forest', fnn_e4_no_term_realestate: 'FNN E4'
+};
+const MODEL_COLORS = ['#0095FF', '#0FA968', '#884DFF', '#F2784B', '#FA5A7D'];
+const METRIC_K = ['accuracy', 'precision', 'recall', 'f1', 'roc_auc', 'pr_auc'];
 
 const nums = (n, f) => Array.from({length: n}, (_, i) => f(i));
 const SAMPLE = {
@@ -125,14 +133,37 @@ function render(d, sample) {
   cur = d;
   document.querySelectorAll('[data-sample]').forEach(e => e.hidden = !sample);
 
+  const modelEntries = d.models || {};
+  const keys = MODEL_ORDER.filter(k => modelEntries[k]);
+  const colors = MODEL_COLORS.slice(0, keys.length);
+
+  if (keys.length) {
+    const bestF1 = keys.reduce((a, k) => (modelEntries[k].f1 || 0) > (modelEntries[a].f1 || 0) ? k : a, keys[0]);
+    d.kpis = d.kpis.map(k => {
+      if (k.label === 'Model dilatih') return {...k, value: String(keys.length), note: 'Semua model di notebook'};
+      if (k.label === 'F1 terbaik') return {...k, value: nf(modelEntries[bestF1].f1, 2), note: `${MODEL_LABELS[bestF1]}, data uji`};
+      return k;
+    });
+    d.metrics = {
+      labels: ['Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC', 'PR-AUC'],
+      series: keys.map(k => ({name: MODEL_LABELS[k], values: METRIC_K.map(c => modelEntries[k][c] || 0)}))
+    };
+  }
   $('#kpis').innerHTML = d.kpis.map(k => `<div class="kpi ${k.tone}"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#${k.icon}"/></svg></span><b>${k.value}</b><p>${k.label}</p><small>${k.note}</small></div>`).join('');
 
   lineChart($('#trend'), {id: 'tr', label: 'Tingkat gagal bayar per tahun persetujuan', labels: d.trend.labels, series: d.trend.series, step: 10, every: 2, tick: v => v + '%', fmt: v => nf(v, 1) + '%'});
-  barChart($('#metrics'), {label: 'Perbandingan metrik FNN dan TabNet', labels: d.metrics.labels, series: d.metrics.series.map((s, k) => ({...s, color: ['#0095FF', '#0FA968'][k]})), max: 1, step: .25, tick: v => v * 100 + '%', fmt: v => nf(v, 2)});
+  barChart($('#metrics'), {label: 'Perbandingan metrik semua model terlatih', labels: d.metrics.labels, series: d.metrics.series.map((s, k) => ({...s, color: colors[k] || COL[k]})), max: 1, step: .25, tick: v => v * 100 + '%', fmt: v => nf(v, 2)});
 
-  const fpr = nums(11, i => nf(i / 10, 1));
-  lineChart($('#roc'), {id: 'rc', w: 300, label: 'Kurva ROC FNN dan TabNet', labels: fpr, series: d.roc.series.map((s, k) => ({...s, color: ['#0095FF', '#0FA968'][k]})), max: 1, step: .25, every: 5, area: true, tick: v => nf(v, 2), fmt: v => 'recall ' + nf(v, 2)});
-  $('#auc').innerHTML = d.roc.series.map((s, k) => `<div><b>${nf(s.auc, 2)}</b><span class="sw" style="background:${['#0095FF', '#0FA968'][k]}"></span>AUC ${s.name}</div>`).join('');
+  const rocEl = $('#roc');
+  if (keys.length) {
+    rocEl.innerHTML = `<img class="roc-img" src="${rocEl.dataset.rocImg}" alt="Kurva ROC semua model terlatih">`;
+    $('#auc').className = 'auc-grid';
+    $('#auc').innerHTML = keys.map((k, i) => `<div><b>${nf(modelEntries[k].roc_auc || 0, 2)}</b><span class="sw" style="background:${colors[i]}"></span>ROC-AUC ${MODEL_LABELS[k]}</div>`).join('');
+  } else {
+    const fpr = nums(11, i => nf(i / 10, 1));
+    lineChart(rocEl, {id: 'rc', w: 300, label: 'Kurva ROC', labels: fpr, series: d.roc.series.map((s, k) => ({...s, color: ['#0095FF', '#0FA968'][k]})), max: 1, step: .25, every: 5, area: true, tick: v => nf(v, 2), fmt: v => 'recall ' + nf(v, 2)});
+    $('#auc').innerHTML = d.roc.series.map((s, k) => `<div><b>${nf(s.auc, 2)}</b><span class="sw" style="background:${['#0095FF', '#0FA968'][k]}"></span>AUC ${s.name}</div>`).join('');
+  }
 
   const sec = d.sectors, avg = k => sec.reduce((a, s) => a + s[k], 0) / sec.length;
   barChart($('#ap'), {label: 'Tingkat gagal bayar aktual dan rata-rata sektor', w: 300, labels: sec.map(s => s.short), series: [{name: 'Aktual', values: sec.map(s => s.actual), color: '#0FA968'}, {name: 'Rata-rata', values: sec.map(s => s.pred), color: '#884DFF'}], max: 30, step: 10, tick: v => v + '%', fmt: v => nf(v, 1) + '%'});
@@ -148,13 +179,32 @@ function render(d, sample) {
   $('#tiles').innerHTML = TILES.flat().map(t => t === '.' ? '<i></i>' :
     `<div class="tile" data-s="${t}" title="${t}: ${nf(st[t], 1)}%${sample ? ' (contoh)' : ''}" style="background:color-mix(in srgb,#8B8CF0 ${(st[t] - lo) / (hi - lo) * 100}%,#EDE9FE)">${t}</div>`).join('');
 
-  const c = d.confusion, pr = c.tp / (c.tp + c.fp), rc = c.tp / (c.tp + c.fn);
-  $('#cm-model').textContent = 'Model ' + c.model + ', data uji';
-  const cell = (v, base, cls) => `<div class="cell ${cls}"><b>${nf(v)}</b><small>${nf(v / base * 100, 1)}% baris</small></div>`;
-  $('#cm').innerHTML = `<span></span><span class="h">Prediksi lunas</span><span class="h">Prediksi gagal bayar</span>
-    <span class="h">Aktual lunas</span>${cell(c.tn, c.tn + c.fp, 'ok')}${cell(c.fp, c.tn + c.fp, 'bad')}
-    <span class="h">Aktual gagal bayar</span>${cell(c.fn, c.fn + c.tp, 'bad key')}${cell(c.tp, c.fn + c.tp, 'ok')}
-    <div class="cm-s"><span><b>${nf(pr, 2)}</b>Precision</span><span><b>${nf(rc, 2)}</b>Recall</span></div>`;
+  const cmSelect = $('#cm-select');
+  cmSelect.innerHTML = keys.length
+    ? keys.map(k => `<option value="${k}">${MODEL_LABELS[k]}</option>`).join('')
+    : `<option value="${d.confusion.model}">${d.confusion.model}</option>`;
+  cmSelect.value = d.best_model && keys.includes(d.best_model) ? d.best_model : (keys[0] || d.confusion.model);
+
+  function renderConfusion(c, label) {
+    const pr = c.tp / (c.tp + c.fp), rc = c.tp / (c.tp + c.fn);
+    $('#cm-model').textContent = label + ', data uji';
+    const cell = (v, base, cls) => `<div class="cell ${cls}"><b>${nf(v)}</b><small>${nf(v / base * 100, 1)}% baris</small></div>`;
+    $('#cm').innerHTML = `<span></span><span class="h">Prediksi lunas</span><span class="h">Prediksi gagal bayar</span>
+      <span class="h">Aktual lunas</span>${cell(c.tn, c.tn + c.fp, 'ok')}${cell(c.fp, c.tn + c.fp, 'bad')}
+      <span class="h">Aktual gagal bayar</span>${cell(c.fn, c.fn + c.tp, 'bad key')}${cell(c.tp, c.fn + c.tp, 'ok')}
+      <div class="cm-s"><span><b>${nf(pr, 2)}</b>Precision</span><span><b>${nf(rc, 2)}</b>Recall</span></div>`;
+  }
+  function updateConfusion() {
+    const k = cmSelect.value, m = modelEntries[k];
+    if (m && m.confusion_matrix) {
+      const [[tn, fp], [fn, tp]] = m.confusion_matrix;
+      renderConfusion({model: MODEL_LABELS[k] || k, tn, fp, fn, tp}, MODEL_LABELS[k] || k);
+    } else {
+      renderConfusion({...d.confusion, model: MODEL_LABELS[d.confusion.model] || d.confusion.model}, MODEL_LABELS[d.confusion.model] || d.confusion.model);
+    }
+  }
+  cmSelect.onchange = updateConfusion;
+  updateConfusion();
 }
 
 // Pencarian: menyaring tabel sektor dan menandai petak negara bagian
@@ -182,5 +232,12 @@ const toggle = open => { document.body.classList.toggle('nav-open', open); menu.
 menu.addEventListener('click', () => toggle(!document.body.classList.contains('nav-open')));
 document.querySelectorAll('#sidebar a').forEach(a => a.addEventListener('click', () => toggle(false)));
 
-fetch(DATA_URL).then(r => r.ok ? r.json() : Promise.reject()).then(d => render(d, false)).catch(() => render(SAMPLE, true));
+Promise.all([
+  fetch(DATA_URL).then(r => r.ok ? r.json() : Promise.reject()),
+  fetch(METRICS_URL).then(r => r.ok ? r.json() : {})
+]).then(([d, metrics]) => {
+  d.models = metrics.models || {};
+  d.best_model = metrics.best_model;
+  render(d, false);
+}).catch(() => render(SAMPLE, true));
 })();

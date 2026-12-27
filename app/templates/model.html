@@ -5,32 +5,48 @@
 <h1 class="page-h1">Model mana yang lebih baik</h1>
 <p class="stat-line" id="model-summary">Memuat metrik model…</p>
 
+<div class="card pad section">
+  <div class="chart-block">
+    <div class="chart-title">Tabel metrik (data uji)</div>
+    <p class="chart-desc">Lima model dilatih pada split yang sama. Ambang keputusan dipilih dari F1 pada data validasi, bukan data uji.</p>
+    <div class="table-wrap">
+      <table class="data-table compact" id="metrics-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Precision</th>
+            <th class="num">Recall</th>
+            <th class="num">F1</th>
+            <th class="num">ROC-AUC</th>
+            <th class="num">PR-AUC</th>
+            <th class="num">Ambang</th>
+          </tr>
+        </thead>
+        <tbody id="metrics-body"></tbody>
+      </table>
+    </div>
+    <p class="chart-note" id="val-note"></p>
+  </div>
+</div>
+
 <div class="grid-2 section">
   <div class="card pad">
     <div class="chart-block">
-      <div class="chart-title">Metrik</div>
-      <p class="chart-desc">Dua model pada data uji. Lingkaran penuh = FNN, lingkaran berongga = TabNet. Selisih = TabNet − FNN.</p>
-      <div class="metric-rows" id="metric-rows">
-        <div class="metric-row header"><div>Metrik</div><div>Posisi (skala per baris)</div><div class="metric-vals">FNN / TabNet</div><div class="metric-diff">Selisih</div></div>
-        <div id="metric-body"></div>
+      <div class="chart-title">Kurva PR</div>
+      <p class="chart-desc">Precision-Recall untuk FNN, TabNet, XGBoost, Random Forest, dan FNN tanpa <code>Term</code>/<code>RealEstate</code> (E4).</p>
+      <div class="chart-canvas-wrap" style="height:auto;min-height:0;">
+        <img src="{{ url_for('static', filename='img/model_comparison_pr.png') }}" alt="Kurva Precision-Recall perbandingan lima model" style="width:100%;height:auto;display:block;border-radius:8px;">
       </div>
-      <p class="chart-note" id="metric-note">Metrik dihitung pada data uji. Ambang dipilih dari data validasi.</p>
+      <p class="chart-note">Kurva PR lebih informatif pada data yang tidak seimbang (gagal bayar 17,8%). E4 turun tajam, menandakan ketergantungan kuat pada <code>Term</code>.</p>
     </div>
   </div>
   <div class="card pad">
     <div class="chart-block">
-      <div class="chart-title">Kurva PR</div>
-      <p class="chart-desc">Precision-Recall. Biru = FNN, oranye = TabNet.</p>
-      <div class="chart-canvas-wrap" style="height:auto;min-height:0;">
-        <img src="{{ url_for('static', filename='img/model_comparison_pr.png') }}" alt="Kurva Precision-Recall perbandingan model FNN dan TabNet" style="width:100%;height:auto;display:block;border-radius:8px;">
-      </div>
-      <p class="chart-note">Kurva PR lebih informatif pada data yang tidak seimbang (gagal bayar 17,7%).</p>
-    </div>
-    <div class="chart-block" style="margin-top:24px;">
       <div class="chart-title">Kurva ROC</div>
-      <p class="chart-desc">True positive rate vs false positive rate. Biru = FNN, oranye = TabNet.</p>
+      <p class="chart-desc">True positive rate vs false positive rate untuk kelima model yang sama.</p>
       <div class="chart-canvas-wrap" style="height:auto;min-height:0;">
-        <img src="{{ url_for('static', filename='img/model_comparison_roc.png') }}" alt="Kurva ROC perbandingan model FNN dan TabNet" style="width:100%;height:auto;display:block;border-radius:8px;">
+        <img src="{{ url_for('static', filename='img/model_comparison_roc.png') }}" alt="Kurva ROC perbandingan lima model" style="width:100%;height:auto;display:block;border-radius:8px;">
       </div>
     </div>
   </div>
@@ -38,158 +54,84 @@
 
 <div class="section card pad">
   <div class="chart-block">
-    <div class="chart-title">Geser batas keputusan</div>
-    <p class="chart-desc">Batas ini menentukan kapan sebuah pengajuan ditandai "risiko tinggi". Menggeser batas mengubah confusion matrix, precision, recall, dan F1.</p>
-    <div class="slider-block">
-      <div class="slider-row">
-        <label for="threshold-slider" style="font-weight:600;min-width:90px;">Batas</label>
-        <input type="range" id="threshold-slider" min="0.05" max="0.95" step="0.01" value="0.40">
-        <output class="slider-val" id="threshold-val">0,40</output>
-      </div>
-      <div class="slider-marks"><span>0,05</span><span id="threshold-hint" class="muted"></span><span>0,95</span></div>
-    </div>
-    <div class="cm-grid" id="cm-grid">
-      <div class="cm-block"><h4 id="cm-fnn-title">FNN</h4><div id="cm-fnn"></div><p class="cm-note" id="cm-fnn-note"></p></div>
-      <div class="cm-block"><h4 id="cm-tabnet-title">TabNet</h4><div id="cm-tabnet"></div><p class="cm-note" id="cm-tabnet-note"></p></div>
-    </div>
-    <p class="chart-note">Perhitungan dari histogram skor pada sampel data uji. Sel dengan garis tepi merah: pinjaman gagal bayar yang diprediksi lunas (kesalahan paling mahal).</p>
+    <div class="chart-title">Confusion matrix (data uji, pada ambang masing-masing)</div>
+    <p class="chart-desc">Sel dengan garis tepi merah: pinjaman gagal bayar yang diprediksi lunas (false negative, kesalahan paling mahal).</p>
+    <div class="cm-grid" id="cm-grid"></div>
   </div>
 </div>
 
 <div class="section card pad">
-<div class="chart-block">
-  <div class="chart-title">Faktor terpenting secara keseluruhan</div>
-  <p class="chart-desc">Rata-rata |dampak| terhadap probabilitas pada sampel data uji (FNN). Nilai besar berarti fitur ini sering menggeser prediksi.</p>
-  <div id="global-importance" class="bar-list" style="max-width:760px;"></div>
-</div>
+  <div class="chart-block">
+    <div class="chart-title">Model yang dipakai di aplikasi ini</div>
+    <p class="chart-desc" id="deploy-note">Memuat catatan deployment…</p>
+    <p class="chart-note">Hasil ini adalah alat bantu analisis berdasarkan data historis SBA, bukan keputusan kredit final.</p>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
 (async function(){
+  const LABELS = {
+    fnn: 'FNN + Entity Embedding',
+    tabnet: 'TabNet',
+    xgboost: 'XGBoost',
+    random_forest: 'Random Forest',
+    fnn_e4_no_term_realestate: 'FNN E4 (tanpa Term, RealEstate)'
+  };
+  const ORDER = ['fnn','tabnet','xgboost','random_forest','fnn_e4_no_term_realestate'];
   const summary = document.getElementById('model-summary');
   try{
     const metrics = await getJSON('/api/metrics');
     const models = metrics.models || {};
-    const fnn = models.fnn || {};
-    const tab = models.tabnet || {};
-    const best = metrics.best_model || 'tabnet';
+    const keys = ORDER.filter(k => models[k]);
+    const best = metrics.best_model || 'xgboost';
+    const bestM = models[best] || {};
 
-    const bestM = models[best] || tab;
-    const otherName = best === 'tabnet' ? 'FNN' : 'TabNet';
-    const otherM = best === 'tabnet' ? fnn : tab;
-    summary.innerHTML = `${best.toUpperCase()} menangkap <span class="num">${fmtPctNum(bestM.recall||0,1)}%</span> pinjaman gagal bayar pada data uji, ${otherName} <span class="num">${fmtPctNum(otherM.recall||0,1)}%</span>.`;
+    summary.innerHTML = `Model terbaik menurut PR-AUC validasi adalah <b>${escapeHtml(LABELS[best] || best)}</b> ` +
+      `(recall ${fmtPctNum(bestM.recall || 0, 1)}% pada data uji, F1 ${fmt2.format(bestM.f1 || 0)}).`;
 
-    const metricKeys = [
-      {k:'accuracy', label:'Accuracy'}, {k:'precision', label:'Precision'}, {k:'recall', label:'Recall'},
-      {k:'f1', label:'F1'}, {k:'roc_auc', label:'ROC-AUC'}, {k:'pr_auc', label:'PR-AUC'}
-    ];
-    const body = document.getElementById('metric-body');
-    body.innerHTML = metricKeys.map(m=>{
-      const a = (fnn[m.k]||0), b = (tab[m.k]||0);
-      const lo = Math.min(a,b); const hi = Math.max(a,b);
-      const pad = Math.max(0.02, (hi-lo)*0.4);
-      const min = Math.max(0, lo - pad);
-      const max = Math.min(1, hi + pad);
-      const scale = (v)=> ((v-min)/(max-min||1))*100;
-      const diff = b-a;
-      const diffStr = (diff>=0?'+':'') + fmt2.format(Math.abs(diff));
-      return `<div class="metric-row">
-        <div class="metric-name">${m.label}</div>
-        <div class="metric-bar" aria-hidden="true">
-          <div class="metric-line" style="left:${scale(Math.min(a,b))}%;width:${Math.abs(scale(a)-scale(b))}%"></div>
-          <div class="metric-dot" style="left:${scale(a)}%" title="FNN ${fmt2.format(a)}"></div>
-          <div class="metric-dot model-tabnet" style="left:${scale(b)}%" title="TabNet ${fmt2.format(b)}"></div>
-          <span style="position:absolute;left:0;top:14px;font-size:10px;color:#9AA0B5">${fmt2.format(min)}</span>
-          <span style="position:absolute;right:0;top:14px;font-size:10px;color:#9AA0B5">${fmt2.format(max)}</span>
-        </div>
-        <div class="metric-vals">${fmt2.format(a)} / ${fmt2.format(b)}</div>
-        <div class="metric-diff">${diffStr}</div>
+    const cols = ['accuracy','precision','recall','f1','roc_auc','pr_auc'];
+    document.getElementById('metrics-body').innerHTML = keys.map(k => {
+      const m = models[k];
+      return `<tr${k === best ? ' style="font-weight:600;background:#F4F5FF"' : ''}>
+        <td>${escapeHtml(LABELS[k] || k)}${k === best ? ' ★' : ''}</td>
+        ${cols.map(c => `<td class="num">${fmt2.format(m[c] || 0)}</td>`).join('')}
+        <td class="num">${fmt2.format(m.threshold || 0)}</td>
+      </tr>`;
+    }).join('');
+
+    const val = metrics.val_pr_auc || {};
+    document.getElementById('val-note').textContent =
+      'PR-AUC validasi: ' + Object.entries(val).map(([k,v]) => `${(LABELS[k]||k)} ${fmt2.format(v)}`).join(' · ') +
+      '. ★ = pilihan berdasarkan validasi. Kalibrasi Isotonic menurunkan Brier FNN dari ' +
+      fmt3.format((metrics.calibration||{}).brier_before || 0) + ' menjadi ' +
+      fmt3.format((metrics.calibration||{}).brier_after || 0) + '.';
+
+    document.getElementById('cm-grid').innerHTML = keys.filter(k => models[k].confusion_matrix).map(k => {
+      const [[tn, fp], [fn, tp]] = models[k].confusion_matrix;
+      const total = tn + fp + fn + tp || 1;
+      const cell = (v, cls, label) => `<td class="${cls}"><span class="cm-cell-val">${fmtInt.format(v)}</span><span class="cm-cell-pct">${fmtPctNum(v/total,1)}%</span> ${label}</td>`;
+      return `<div class="cm-block">
+        <h4>${escapeHtml(LABELS[k] || k)} <span class="muted small">(thr ${fmt2.format(models[k].threshold || 0)})</span></h4>
+        <table class="cm-table">
+          <thead><tr><th></th><th>Prediksi bayar</th><th>Prediksi gagal</th></tr></thead>
+          <tbody>
+            <tr><th>Aktual bayar</th>${cell(tn, 'cm-tn', 'TN')}${cell(fp, 'cm-fp', 'FP')}</tr>
+            <tr><th>Aktual gagal</th>${cell(fn, 'cm-fn cm-danger', 'FN')}${cell(tp, 'cm-tp', 'TP')}</tr>
+          </tbody>
+        </table>
       </div>`;
     }).join('');
 
-    // charts: menggunakan gambar laporan (ROC/PR) agar sesuai hasil evaluasi.
-
-    // threshold slider + confusion matrices
-    const slider = document.getElementById('threshold-slider');
-    const tVal = document.getElementById('threshold-val');
-    const hint = document.getElementById('threshold-hint');
-
-    function statsAt(hist, t){
-      const bins = hist.bins || []; const pos = hist.pos || []; const neg = hist.neg || [];
-      let tp=0,fp=0,fn=0,tn=0;
-      for(let i=0;i<bins.length;i++){
-        const pred = bins[i] >= t ? 1 : 0;
-        if(pred===1){ tp += pos[i]; fp += neg[i]; }
-        else { fn += pos[i]; tn += neg[i]; }
-      }
-      const precision = (tp+fp)>0 ? tp/(tp+fp) : 0;
-      const recall = (tp+fn)>0 ? tp/(tp+fn) : 0;
-      const f1 = (precision+recall)>0 ? 2*precision*recall/(precision+recall) : 0;
-      return {tp,fp,fn,tn,precision,recall,f1};
-    }
-    function bestThreshold(m){
-      const h = models[m] && models[m].score_histogram;
-      if(!h) return (models[m] && models[m].threshold) || 0.5;
-      let bestT=0.5, bestF1=-1;
-      for(let t=0.05;t<=0.95;t+=0.01){
-        const s = statsAt(h, t);
-        if(s.f1>bestF1){bestF1=s.f1; bestT=t;}
-      }
-      return bestT;
-    }
-    const bestF1T = bestThreshold('fnn');
-    hint.textContent = `Batas F1 terbaik (FNN): ${fmt2.format(bestF1T)}`;
-
-    function renderMatrix(containerId, modelName, t){
-      const h = models[modelName] && models[modelName].score_histogram;
-      const el = document.getElementById(containerId);
-      if(!h){ el.innerHTML = '<p class="muted small">Histogram tidak tersedia.</p>'; return; }
-      const s = statsAt(h, t);
-      const total = s.tp+s.fp+s.fn+s.tn || 1;
-      const cell = (v, cls, label) => `<div class="cm-cell ${cls}"><div class="cm-v">${fmtInt.format(v)}</div><div class="cm-l">${label}</div></div>`;
-      el.innerHTML = `
-        <div class="cm-head"><span></span><span>Prediksi bayar</span><span>Prediksi gagal</span></div>
-        <div class="cm-grid">
-          <div class="cm-side">Aktual bayar</div>
-          ${cell(s.tn,'cm-tn','TN')}
-          ${cell(s.fp,'cm-fp','FP')}
-          <div class="cm-side">Aktual gagal</div>
-          ${cell(s.fn,'cm-fn','FN')}
-          ${cell(s.tp,'cm-tp','TP')}
-        </div>
-        <div class="cm-stats">
-          <span>Precision <b class="num">${fmtPctNum(s.precision,1)}%</b></span>
-          <span>Recall <b class="num">${fmtPctNum(s.recall,1)}%</b></span>
-          <span>F1 <b class="num">${fmt2.format(s.f1)}</b></span>
-        </div>`;
-    }
-
-    function updateThreshold(){
-      const t = Number(slider.value);
-      tVal.textContent = fmt2.format(t);
-      renderMatrix('cm-fnn', 'fnn', t);
-      renderMatrix('cm-tabnet', 'tabnet', t);
-    }
-    slider.addEventListener('input', updateThreshold);
-    slider.value = String(bestF1T.toFixed(2));
-    updateThreshold();
-
-    // global importance
-    const imp = (fnn.global_importance || []).slice(0,8);
-    const maxImp = Math.max(...imp.map(d=>d.importance||0), 0.0001);
-    document.getElementById('global-importance').innerHTML = imp.map(d=>{
-      const label = (window.FIELD_LABELS && window.FIELD_LABELS[d.feature]) ? window.FIELD_LABELS[d.feature].label : d.feature;
-      const w = ((d.importance||0)/maxImp)*100;
-      return `<div class="bar-row">
-        <div class="bar-label" title="${escapeHtml(d.feature)}">${escapeHtml(label)} <span class="muted">(${escapeHtml(d.feature)})</span></div>
-        <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${w}%"></div></div>
-        <div class="bar-val">${fmt2.format((d.importance||0)*100)}</div>
-      </div>`;
-    }).join('') || '<p class="muted small">Belum ada data kepentingan fitur.</p>';
-
+    const calib = metrics.calibration || {};
+    document.getElementById('deploy-note').innerHTML =
+      `Aplikasi ini men-deploy <b>FNN + entity embedding</b> melalui <code>fnn.onnx</code> ` +
+      `(ONNX Runtime, tanpa <code>torch</code> di server) dengan kalibrasi Isotonic dan ambang terkalibrasi ` +
+      `<b>${fmt2.format(calib.thr_cal || 0.39)}</b>. ` +
+      `Meskipun <b>${escapeHtml(LABELS[best] || best)}</b> unggul pada validasi, FNN dipilih untuk deployment ` +
+      `karena ukuran paket jauh lebih ringan, satu pipeline preprocessing dengan web, serta inference cepat ` +
+      `dan dapat dijelaskan per prediksi. Selisih PR-AUC uji FNN (${fmt2.format(models.fnn.pr_auc || 0)}) ` +
+      `terhadap ${escapeHtml(LABELS[best] || best)} (${fmt2.format(bestM.pr_auc || 0)}) kecil.`;
   }catch(e){
     summary.textContent = 'Metrik model belum tersedia.';
     console.error(e);

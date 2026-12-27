@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timbang ? Dashboard risiko pinjaman</title>
+<title>Timbang — Dashboard risiko pinjaman</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,12 +73,12 @@
 
       <div class="row r2">
         <section class="card" aria-labelledby="t-met">
-          <div class="head"><div><h2 id="t-met">Perbandingan metrik model</h2><p class="sub">FNN dan TabNet pada data uji</p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="head"><div><h2 id="t-met">Perbandingan metrik model</h2><p class="sub">Semua model terlatih pada data uji</p></div><span class="sample" data-sample>Data contoh</span></div>
           <div class="chart" id="metrics"></div>
         </section>
         <section class="card" aria-labelledby="t-roc">
-          <div class="head"><div><h2 id="t-roc">Kurva ROC</h2><p class="sub">Mendatar: false positive rate. Tegak: recall.</p></div><span class="sample" data-sample>Data contoh</span></div>
-          <div class="chart" id="roc"></div>
+          <div class="head"><div><h2 id="t-roc">Kurva ROC</h2><p class="sub">Mendatar: false positive rate. Tegak: recall. Semua model terlatih.</p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="chart" id="roc" data-roc-img="{{ url_for('static', filename='img/model_comparison_roc.png') }}"></div>
           <div class="stats" id="auc"></div>
         </section>
         <section class="card" aria-labelledby="t-ap">
@@ -105,7 +105,7 @@
           <div class="scale-l"><span>rendah</span><span>tinggi</span></div>
         </section>
         <section class="card" aria-labelledby="t-cm">
-          <div class="head"><div><h2 id="t-cm">Matriks kebingungan</h2><p class="sub" id="cm-model"></p></div><span class="sample" data-sample>Data contoh</span></div>
+          <div class="head"><div><h2 id="t-cm">Matriks kebingungan</h2><p class="sub" id="cm-model"></p><label class="cm-picker">Model <select id="cm-select"></select></label></div><span class="sample" data-sample>Data contoh</span></div>
           <div class="cm" id="cm"></div>
         </section>
       </div>

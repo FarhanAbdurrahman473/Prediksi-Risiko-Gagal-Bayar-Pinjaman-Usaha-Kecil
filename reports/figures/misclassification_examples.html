@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Timbang — Contoh Salah Klasifikasi</title>
+
+<style>
+
+:root {
+    --indigo:#5B5CE6;
+    --navy:#1B1F4B;
+    --mute:#6B7088;
+    --bg:#F5F6FB;
+    --line:#E8EAF3;
+    --pink:#FA5A7D;
+    --mint:#22A44A;
+    --peach:#F2784B;
+}
+
+* {
+    box-sizing:border-box;
+}
+
+body {
+    margin:0;
+    font:400 13px/1.5 "Poppins",system-ui,"Segoe UI",sans-serif;
+    color:var(--navy);
+    background:var(--bg);
+}
+
+.wrap {
+    max-width:1240px;
+    margin:0 auto;
+    padding:28px 24px 48px;
+}
+
+.title {
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:6px;
+}
+
+.logo {
+    width:42px;
+    height:42px;
+    border-radius:10px;
+    background:var(--indigo);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    font-weight:700;
+    font-size:20px;
+}
+
+h1 {
+    font-size:26px;
+    margin:0;
+    font-weight:700;
+}
+
+h2 {
+    font-size:17px;
+    margin:0 0 4px;
+    font-weight:600;
+}
+
+.sub {
+    color:var(--mute);
+    font-size:13px;
+    margin-bottom:20px;
+}
+
+.kpis {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;
+    margin-bottom:24px;
+}
+
+.kpi {
+    padding:16px;
+    border-radius:16px;
+    background:#fff;
+    box-shadow:0 1px 2px rgba(27,31,75,.05);
+}
+
+.kpi b {
+    display:block;
+    font-size:21px;
+    font-weight:600;
+}
+
+.kpi small {
+    color:var(--mute);
+}
+
+.tabs {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:18px;
+}
+
+.tab {
+    padding:8px 16px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    color:var(--mute);
+    font:inherit;
+    font-weight:500;
+    cursor:pointer;
+}
+
+.tab.on {
+    background:var(--indigo);
+    color:#fff;
+    border-color:var(--indigo);
+    box-shadow:0 8px 16px -8px rgba(91,92,230,.65);
+}
+
+.card {
+    padding:20px;
+    border-radius:16px;
+    background:#fff;
+    box-shadow:0 1px 2px rgba(27,31,75,.05);
+    margin-bottom:18px;
+    overflow-x:auto;
+}
+
+.badge {
+    display:inline-block;
+    padding:2px 10px;
+    border-radius:6px;
+    font-size:11px;
+    font-weight:600;
+    white-space:nowrap;
+}
+
+.fn {
+    background:#FFE2E5;
+    color:#C81E3A;
+}
+
+.fp {
+    background:#FFF4DE;
+    color:#B45309;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+    min-width:800px;
+}
+
+th {
+    color:var(--mute);
+    font-weight:500;
+    text-align:left;
+    padding:6px 8px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+}
+
+td {
+    padding:9px 8px;
+    border-bottom:1px solid var(--line);
+    vertical-align:middle;
+}
+
+tr:last-child td {
+    border-bottom:0;
+}
+
+.prob {
+    width:130px;
+    min-width:130px;
+}
+
+.bar {
+    height:6px;
+    border-radius:6px;
+    background:#EDE9FE;
+    overflow:hidden;
+    margin-top:4px;
+}
+
+.bar i {
+    display:block;
+    height:100%;
+    border-radius:6px;
+    background:var(--indigo);
+}
+
+.chips {
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    min-width:250px;
+}
+
+.chip {
+    padding:1px 7px;
+    border-radius:99px;
+    background:var(--bg);
+    color:var(--mute);
+    font-size:10px;
+    white-space:nowrap;
+}
+
+.empty {
+    padding:30px;
+    text-align:center;
+    color:var(--mute);
+}
+
+@media(max-width:600px) {
+    .wrap {
+        padding:18px 12px 32px;
+    }
+
+    h1 {
+        font-size:20px;
+    }
+
+    .card {
+        padding:14px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+<div class="title">
+
+<div class="logo">T</div>
+
+<div>
+<h1>Timbang — Contoh Salah Klasifikasi</h1>
+
+<div class="sub">
+Top 5 False Negative & Top 5 False Positive per model
+pada data uji · probabilitas aktual sebelum kalibrasi
+</div>
+
+</div>
+</div>
+
+<div class="kpis">
+<div class="kpi"><b>19,389</b><small>False Negative · FNN</small></div><div class="kpi"><b>18,241</b><small>False Positive · FNN</small></div><div class="kpi"><b>17,910</b><small>False Negative · FNN E4</small></div><div class="kpi"><b>25,093</b><small>False Positive · FNN E4</small></div><div class="kpi"><b>19,283</b><small>False Negative · TabNet</small></div><div class="kpi"><b>18,758</b><small>False Positive · TabNet</small></div><div class="kpi"><b>18,879</b><small>False Negative · XGBoost</small></div><div class="kpi"><b>20,480</b><small>False Positive · XGBoost</small></div><div class="kpi"><b>19,227</b><small>False Negative · Random Forest</small></div><div class="kpi"><b>18,968</b><small>False Positive · Random Forest</small></div></div><div class="tabs"><button class="tab on" data-m="0">FNN</button><button class="tab " data-m="1">FNN E4</button><button class="tab " data-m="2">TabNet</button><button class="tab " data-m="3">XGBoost</button><button class="tab " data-m="4">Random Forest</button></div><div class="card" data-panel="0" ><h2>FNN <span class="sub">· threshold 0.75</span></h2>
+    <table>
+    <thead>
+    <tr>
+        <th>Error</th>
+        <th>ID</th>
+        <th>Aktual → Pred</th>
+        <th>Probabilitas</th>
+        <th>Fitur Tabular</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="badge fn">False Negative</span></td><td>79667</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 204.00</span><span class="chip">SBA_Appv: 825,000.00</span><span class="chip">GrAppv: 1,100,000.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 72</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>21620</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 3.000</span><span class="chip">SBA_Appv: 95,000.00</span><span class="chip">GrAppv: 190,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>112937</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 104.00</span><span class="chip">SBA_Appv: 83,300.00</span><span class="chip">GrAppv: 98,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 71</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Rural</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>123600</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 45.000</span><span class="chip">SBA_Appv: 50,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 23</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>55369</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 13.000</span><span class="chip">SBA_Appv: 50,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 54</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>112293</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 24.000</span><span class="chip">SBA_Appv: 2,750.00</span><span class="chip">GrAppv: 5,500.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 62</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>98697</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 12.000</span><span class="chip">SBA_Appv: 90,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>89062</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 120.00</span><span class="chip">SBA_Appv: 192,000.00</span><span class="chip">GrAppv: 240,000.00</span><span class="chip">SBA_Portion: 0.800</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>23157</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 112,200.00</span><span class="chip">GrAppv: 132,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>104725</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.75)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 244.00</span><span class="chip">SBA_Appv: 95,095.00</span><span class="chip">GrAppv: 126,793.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 81</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 1.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr></tbody></table></div><div class="card" data-panel="1" hidden><h2>FNN E4 <span class="sub">· threshold 0.63</span></h2>
+    <table>
+    <thead>
+    <tr>
+        <th>Error</th>
+        <th>ID</th>
+        <th>Aktual → Pred</th>
+        <th>Probabilitas</th>
+        <th>Fitur Tabular</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="badge fn">False Negative</span></td><td>6693</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 63.000</span><span class="chip">SBA_Appv: 7,500.00</span><span class="chip">GrAppv: 15,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 48-49</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>111679</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 66.000</span><span class="chip">SBA_Appv: 25,000.00</span><span class="chip">GrAppv: 50,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 42</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>55369</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 13.000</span><span class="chip">SBA_Appv: 50,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 54</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>48960</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 32.000</span><span class="chip">SBA_Appv: 37,500.00</span><span class="chip">GrAppv: 75,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>33356</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 37.000</span><span class="chip">SBA_Appv: 22,500.00</span><span class="chip">GrAppv: 25,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: 23</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>127304</td><td>PIF → CHGOFF</td><td class="prob"><b>0.986</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:98.6%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 25,000.00</span><span class="chip">GrAppv: 50,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 42</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>82006</td><td>PIF → CHGOFF</td><td class="prob"><b>0.985</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:98.5%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 60.000</span><span class="chip">SBA_Appv: 80,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.800</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>3383</td><td>PIF → CHGOFF</td><td class="prob"><b>0.985</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:98.5%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 1,099,926.00</span><span class="chip">GrAppv: 1,466,569.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Rural</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>102098</td><td>PIF → CHGOFF</td><td class="prob"><b>0.982</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:98.2%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 180.00</span><span class="chip">SBA_Appv: 427,500.00</span><span class="chip">GrAppv: 570,000.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>126119</td><td>PIF → CHGOFF</td><td class="prob"><b>0.980</b> <span class="sub">(thr 0.63)</span><div class="bar"><i style="width:98.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 60.000</span><span class="chip">SBA_Appv: 50,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr></tbody></table></div><div class="card" data-panel="2" hidden><h2>TabNet <span class="sub">· threshold 0.77</span></h2>
+    <table>
+    <thead>
+    <tr>
+        <th>Error</th>
+        <th>ID</th>
+        <th>Aktual → Pred</th>
+        <th>Probabilitas</th>
+        <th>Fitur Tabular</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="badge fn">False Negative</span></td><td>39430</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 24.000</span><span class="chip">SBA_Appv: 15,000.00</span><span class="chip">GrAppv: 30,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 54</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>74376</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 58.000</span><span class="chip">SBA_Appv: 17,500.00</span><span class="chip">GrAppv: 35,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 53</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>20534</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 58.000</span><span class="chip">SBA_Appv: 19,800.00</span><span class="chip">GrAppv: 39,600.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 52</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>104793</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 92.000</span><span class="chip">SBA_Appv: 115,175.00</span><span class="chip">GrAppv: 135,500.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 72</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>67601</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 114.00</span><span class="chip">SBA_Appv: 4,500.00</span><span class="chip">GrAppv: 5,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: 62</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Rural</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>87877</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 240.00</span><span class="chip">SBA_Appv: 354,000.00</span><span class="chip">GrAppv: 354,000.00</span><span class="chip">SBA_Portion: 1.000</span><span class="chip">Sector: 31-33</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 1.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>42934</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 240.00</span><span class="chip">SBA_Appv: 280,000.00</span><span class="chip">GrAppv: 280,000.00</span><span class="chip">SBA_Portion: 1.000</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 1.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>1102</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 60.000</span><span class="chip">SBA_Appv: 20,000.00</span><span class="chip">GrAppv: 25,000.00</span><span class="chip">SBA_Portion: 0.800</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>16177</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 117.00</span><span class="chip">SBA_Appv: 503,850.00</span><span class="chip">GrAppv: 671,800.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 72</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>50294</td><td>PIF → CHGOFF</td><td class="prob"><b>1.000</b> <span class="sub">(thr 0.77)</span><div class="bar"><i style="width:100.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 45,000.00</span><span class="chip">GrAppv: 50,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr></tbody></table></div><div class="card" data-panel="3" hidden><h2>XGBoost <span class="sub">· threshold 0.64</span></h2>
+    <table>
+    <thead>
+    <tr>
+        <th>Error</th>
+        <th>ID</th>
+        <th>Aktual → Pred</th>
+        <th>Probabilitas</th>
+        <th>Fitur Tabular</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="badge fn">False Negative</span></td><td>94906</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 61.000</span><span class="chip">SBA_Appv: 18,000.00</span><span class="chip">GrAppv: 20,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: 54</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>125183</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 72.000</span><span class="chip">SBA_Appv: 240,000.00</span><span class="chip">GrAppv: 320,000.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 72</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>48531</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 38.000</span><span class="chip">SBA_Appv: 69,300.00</span><span class="chip">GrAppv: 77,000.00</span><span class="chip">SBA_Portion: 0.900</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>128492</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 9.000</span><span class="chip">SBA_Appv: 15,000.00</span><span class="chip">GrAppv: 30,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 23</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>124706</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 66.000</span><span class="chip">SBA_Appv: 8,500.00</span><span class="chip">GrAppv: 10,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 72</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>43011</td><td>PIF → CHGOFF</td><td class="prob"><b>0.998</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:99.8%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 34,320.00</span><span class="chip">GrAppv: 42,900.00</span><span class="chip">SBA_Portion: 0.800</span><span class="chip">Sector: 23</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>55976</td><td>PIF → CHGOFF</td><td class="prob"><b>0.998</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:99.8%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 180.00</span><span class="chip">SBA_Appv: 147,000.00</span><span class="chip">GrAppv: 210,000.00</span><span class="chip">SBA_Portion: 0.700</span><span class="chip">Sector: 54</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>45948</td><td>PIF → CHGOFF</td><td class="prob"><b>0.998</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:99.8%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 300.00</span><span class="chip">SBA_Appv: 393,750.00</span><span class="chip">GrAppv: 525,000.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 1.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>101689</td><td>PIF → CHGOFF</td><td class="prob"><b>0.998</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:99.8%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 90.000</span><span class="chip">SBA_Appv: 127,500.00</span><span class="chip">GrAppv: 150,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 62</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Rural</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>98397</td><td>PIF → CHGOFF</td><td class="prob"><b>0.998</b> <span class="sub">(thr 0.64)</span><div class="bar"><i style="width:99.8%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 120.00</span><span class="chip">SBA_Appv: 75,000.00</span><span class="chip">GrAppv: 150,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr></tbody></table></div><div class="card" data-panel="4" hidden><h2>Random Forest <span class="sub">· threshold 0.69</span></h2>
+    <table>
+    <thead>
+    <tr>
+        <th>Error</th>
+        <th>ID</th>
+        <th>Aktual → Pred</th>
+        <th>Probabilitas</th>
+        <th>Fitur Tabular</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="badge fn">False Negative</span></td><td>93626</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 41.000</span><span class="chip">SBA_Appv: 72,500.00</span><span class="chip">GrAppv: 145,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>130961</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 64.000</span><span class="chip">SBA_Appv: 5,000.00</span><span class="chip">GrAppv: 10,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>95730</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 25.000</span><span class="chip">SBA_Appv: 50,000.00</span><span class="chip">GrAppv: 100,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 48-49</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>110255</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 25.000</span><span class="chip">SBA_Appv: 14,500.00</span><span class="chip">GrAppv: 29,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 54</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fn">False Negative</span></td><td>95998</td><td>CHGOFF → PIF</td><td class="prob"><b>0.000</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:0.0%;background:var(--pink)"></i></div></td><td><div class="chips"><span class="chip">Term: 23.000</span><span class="chip">SBA_Appv: 5,000.00</span><span class="chip">GrAppv: 10,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 62</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>2672</td><td>PIF → CHGOFF</td><td class="prob"><b>0.991</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:99.1%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 79,050.00</span><span class="chip">GrAppv: 93,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 81</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>9515</td><td>PIF → CHGOFF</td><td class="prob"><b>0.991</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:99.1%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 94.000</span><span class="chip">SBA_Appv: 637,500.00</span><span class="chip">GrAppv: 750,000.00</span><span class="chip">SBA_Portion: 0.850</span><span class="chip">Sector: 23</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>106987</td><td>PIF → CHGOFF</td><td class="prob"><b>0.990</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:99.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 60.000</span><span class="chip">SBA_Appv: 56,000.00</span><span class="chip">GrAppv: 70,000.00</span><span class="chip">SBA_Portion: 0.800</span><span class="chip">Sector: Unknown</span><span class="chip">NewExist: New</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>110657</td><td>PIF → CHGOFF</td><td class="prob"><b>0.990</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:99.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 84.000</span><span class="chip">SBA_Appv: 25,000.00</span><span class="chip">GrAppv: 50,000.00</span><span class="chip">SBA_Portion: 0.500</span><span class="chip">Sector: 44-45</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 0.000</span><span class="chip">UrbanRural: Urban</span></div></td></tr><tr><td><span class="badge fp">False Positive</span></td><td>74915</td><td>PIF → CHGOFF</td><td class="prob"><b>0.990</b> <span class="sub">(thr 0.69)</span><div class="bar"><i style="width:99.0%;background:var(--peach)"></i></div></td><td><div class="chips"><span class="chip">Term: 300.00</span><span class="chip">SBA_Appv: 229,350.00</span><span class="chip">GrAppv: 305,800.00</span><span class="chip">SBA_Portion: 0.750</span><span class="chip">Sector: 81</span><span class="chip">NewExist: Existing</span><span class="chip">RealEstate: 1.000</span><span class="chip">UrbanRural: Unknown</span></div></td></tr></tbody></table></div>
+<script>
+
+document.querySelectorAll('.tab').forEach(button => {
+
+    button.onclick = () => {
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.remove('on');
+        });
+
+        button.classList.add('on');
+
+        document.querySelectorAll('[data-panel]').forEach(panel => {
+
+            panel.hidden = (
+                panel.dataset.panel !== button.dataset.m
+            );
+
+        });
+
+    };
+
+});
+
+</script>
+
+</div>
+</body>
+</html>

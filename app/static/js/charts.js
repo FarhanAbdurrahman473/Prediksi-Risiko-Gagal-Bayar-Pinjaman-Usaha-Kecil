@@ -68,9 +68,9 @@
     if(!canvas || !window.Chart) return null;
     const ctx = canvas.getContext('2d');
     // we may not have curve points stored; derive approximate from histograms if available
-    const models = Object.keys(metrics.models||{}).filter(m=>m==='fnn' || m==='tabnet');
-    const colors = { fnn: '#4F46E5', tabnet: '#F59E0B' };
-    const dash = { fnn: [], tabnet: [6,4] };
+    const models = Object.keys(metrics.models||{}).filter(m=>['fnn','tabnet','xgboost','random_forest'].includes(m));
+    const colors = { fnn: '#4F46E5', tabnet: '#F59E0B', xgboost: '#10B981', random_forest: '#8B5CF6' };
+    const dash = { fnn: [], tabnet: [6,4], xgboost: [2,2], random_forest: [8,3] };
     const datasets = [];
     models.forEach((m,i)=>{
       const hist = metrics.models[m] && metrics.models[m].score_histogram;

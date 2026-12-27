@@ -1,5 +1,4 @@
 import json
-import re
 from pathlib import Path
 
 import joblib
@@ -19,6 +18,10 @@ BINARY_COLS = ["IsFranchise", "RealEstate", "SameState"]
 FEATURE_COLS = NUMERIC_COLS + BINARY_COLS + CATEGORICAL_COLS
 
 RAW_DEFAULT = Path(__file__).resolve().parents[1] / "SBAnational.csv"
+
+SECTOR_GROUPS = {"31": "31-33", "32": "31-33", "33": "31-33",
+                 "44": "44-45", "45": "44-45",
+                 "48": "48-49", "49": "48-49"}
 
 
 def resolve_data_path(path=None):
@@ -60,6 +63,69 @@ def load_raw(path=None, nrows=None):
     return pd.read_csv(resolve_data_path(path), low_memory=False, nrows=nrows)
 
 
+def build_features(df):
+    """Hitung/normalisasi fitur turunan secara konsisten (dipakai training & web)."""
+    df = df.copy()
+
+    for col in MONEY_COLS + ["DisbursementGross", "BalanceGross", "ChgOffPrinGr"]:
+        if col in df.columns:
+            # only clean if still object-like/money formatted
+            if df[col].dtype == object:
+                df[col] = _clean_money(df[col])
+            else:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    for col in ["Term", "NoEmp", "CreateJob", "RetainedJob", "FranchiseCode", "UrbanRural", "ApprovalFY"]:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    # NewExist: 1.0/1 = Existing, 2.0/2 = New, lainnya Unknown
+    ne_raw = pd.to_numeric(df.get("NewExist", pd.Series([np.nan] * len(df), index=df.index)), errors="coerce")
+    df["NewExist"] = ne_raw.map({1.0: "Existing", 2.0: "New", 1: "Existing", 2: "New"}).fillna("Unknown")
+
+    # UrbanRural: 1 = Urban, 2 = Rural, 0/others = Unknown
+    ur_raw = pd.to_numeric(df.get("UrbanRural", pd.Series([np.nan] * len(df), index=df.index)), errors="coerce")
+    df["UrbanRural"] = ur_raw.map({1.0: "Urban", 2.0: "Rural", 1: "Urban", 2: "Rural"}).fillna("Unknown")
+
+    df["RevLineCr"] = _normalize_cat(df.get("RevLineCr", "Unknown"), valid={"Y", "N"}, unknown="Unknown")
+    df["LowDoc"] = _normalize_cat(df.get("LowDoc", "Unknown"), valid={"Y", "N"}, unknown="Unknown")
+    df["State"] = _normalize_cat(df.get("State", "Unknown"), unknown="Unknown")
+    df["BankState"] = _normalize_cat(df.get("BankState", "Unknown"), unknown="Unknown")
+
+    naics_raw = df["NAICS"] if "NAICS" in df.columns else pd.Series(0, index=df.index)
+    naics_num = pd.to_numeric(naics_raw, errors="coerce").fillna(0)
+    naics = naics_num.astype(int).astype(str).str.zfill(6)
+    sector = naics.str[:2].where(naics_num != 0, "Unknown")
+    sector = sector.where(sector.str.match(r"^\d{2}$"), "Unknown")
+    df["Sector"] = sector.replace(SECTOR_GROUPS)
+
+    fc_raw = df["FranchiseCode"] if "FranchiseCode" in df.columns else pd.Series(0, index=df.index)
+    fc = pd.to_numeric(fc_raw, errors="coerce").fillna(0)
+    df["IsFranchise"] = (~fc.isin([0, 1])).astype(np.int8)
+
+    term = pd.to_numeric(df.get("Term", 0), errors="coerce").fillna(0)
+    df["RealEstate"] = (term >= 240).astype(np.int8)
+
+    same = (df["State"] == df["BankState"]) & (df["State"] != "Unknown") & (df["BankState"] != "Unknown")
+    df["SameState"] = same.astype(np.int8)
+
+    gr = pd.to_numeric(df.get("GrAppv", np.nan), errors="coerce")
+    sba = pd.to_numeric(df.get("SBA_Appv", np.nan), errors="coerce")
+    df["SBA_Portion"] = (sba / gr.replace({0: np.nan})).clip(0, 1.5)
+
+    # ensure numeric cols exist
+    for col in NUMERIC_COLS:
+        if col not in df.columns:
+            df[col] = np.nan
+    for col in BINARY_COLS:
+        if col not in df.columns:
+            df[col] = 0
+    for col in CATEGORICAL_COLS:
+        if col not in df.columns:
+            df[col] = "Unknown"
+    return df
+
+
 def clean_df(df):
     df = df.copy()
     df.columns = [c.strip() for c in df.columns]
@@ -80,30 +146,8 @@ def clean_df(df):
         disb = pd.to_datetime(df["DisbursementDate"], errors="coerce")
         df = df[disb <= pd.Timestamp("2010-12-31")].copy()
 
-    for col in ["Term", "NoEmp", "CreateJob", "RetainedJob", "FranchiseCode", "UrbanRural"]:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = build_features(df)
 
-    df["NewExist"] = _normalize_cat(df.get("NewExist", "Unknown"), valid={"1", "2", "0"}, unknown="Unknown")
-    df["NewExist"] = df["NewExist"].replace({"1": "Existing", "2": "New", "0": "Unknown"})
-    df["UrbanRural"] = _normalize_cat(df.get("UrbanRural", "Unknown"), valid={"0", "1", "2"}, unknown="Unknown")
-    df["UrbanRural"] = df["UrbanRural"].replace({"1": "Urban", "2": "Rural", "0": "Unknown"})
-    df["RevLineCr"] = _normalize_cat(df.get("RevLineCr", "Unknown"), valid={"Y", "N"}, unknown="Unknown")
-    df["LowDoc"] = _normalize_cat(df.get("LowDoc", "Unknown"), valid={"Y", "N"}, unknown="Unknown")
-    df["State"] = _normalize_cat(df.get("State", "Unknown"), unknown="Unknown")
-    df["BankState"] = _normalize_cat(df.get("BankState", "Unknown"), unknown="Unknown")
-
-    naics = pd.to_numeric(df.get("NAICS", 0), errors="coerce").fillna(0).astype(int).astype(str).str.zfill(6)
-    df["Sector"] = naics.str[:2]
-    df.loc[df["NAICS"].fillna(0).astype(float) == 0, "Sector"] = "Unknown"
-    df["Sector"] = df["Sector"].where(df["Sector"].str.match(r"^\d{2}$"), "Unknown")
-
-    df["IsFranchise"] = (~df["FranchiseCode"].fillna(0).isin([0, 1])).astype(np.int8)
-    df["RealEstate"] = (df["Term"].fillna(0) >= 240).astype(np.int8)
-    df["SameState"] = ((df["State"] == df["BankState"]) & (df["State"] != "Unknown")).astype(np.int8)
-    df["SBA_Portion"] = (df["SBA_Appv"] / df["GrAppv"].replace({0: np.nan})).clip(0, 1.5)
-
-    # keep needed cols + target only
     keep = [c for c in FEATURE_COLS + ["target"] if c in df.columns]
     return df[keep].copy()
 
@@ -170,32 +214,7 @@ class Preprocessor:
 
     def transform_one(self, payload):
         df = pd.DataFrame([payload])
-        # ensure derived features for raw-like payload
-        for col in MONEY_COLS:
-            if col in df.columns:
-                df[col] = _clean_money(df[col])
-        for col in ["Term", "NoEmp", "CreateJob", "RetainedJob", "UrbanRural"]:
-            if col in df.columns:
-                df[col] = pd.to_numeric(df[col], errors="coerce")
-        if "Sector" not in df.columns and "NAICS" in df.columns:
-            naics = str(df.loc[0, "NAICS"]).zfill(6)
-            df.loc[0, "Sector"] = "Unknown" if naics.startswith("000000") else naics[:2]
-        df["NewExist"] = _normalize_cat(df.get("NewExist", pd.Series(["Unknown"])), valid={"EXISTING", "NEW", "UNKNOWN", "1", "2", "0"}, unknown="Unknown")
-        df["NewExist"] = df["NewExist"].replace({"1": "Existing", "2": "New", "0": "Unknown", "EXISTING": "Existing", "NEW": "New"})
-        df["UrbanRural"] = _normalize_cat(df.get("UrbanRural", pd.Series(["Unknown"])), valid={"URBAN", "RURAL", "UNKNOWN", "0", "1", "2"}, unknown="Unknown")
-        df["UrbanRural"] = df["UrbanRural"].replace({"1": "Urban", "2": "Rural", "0": "Unknown", "URBAN": "Urban", "RURAL": "Rural"})
-        for c in ["RevLineCr", "LowDoc", "State", "BankState", "Sector"]:
-            if c in df.columns:
-                df[c] = _normalize_cat(df[c], unknown="Unknown")
-        if "IsFranchise" not in df.columns:
-            fc = pd.to_numeric(df.get("FranchiseCode", pd.Series([0])), errors="coerce").fillna(0)
-            df["IsFranchise"] = (~fc.isin([0, 1])).astype(int)
-        df["RealEstate"] = (pd.to_numeric(df.get("Term", pd.Series([0])), errors="coerce").fillna(0) >= 240).astype(int)
-        same = (df.get("State", pd.Series(["Unknown"])).astype(str).str.upper() == df.get("BankState", pd.Series(["Unknown"])).astype(str).str.upper()) & (df.get("State", pd.Series(["Unknown"])).astype(str).str.upper() != "UNKNOWN")
-        df["SameState"] = same.astype(int)
-        gr = pd.to_numeric(df.get("GrAppv", pd.Series([np.nan])), errors="coerce")
-        sba = pd.to_numeric(df.get("SBA_Appv", pd.Series([np.nan])), errors="coerce")
-        df["SBA_Portion"] = (sba / gr.replace({0: np.nan})).clip(0, 1.5)
+        df = build_features(df)
         return self.transform(df)
 
     def save(self, path):

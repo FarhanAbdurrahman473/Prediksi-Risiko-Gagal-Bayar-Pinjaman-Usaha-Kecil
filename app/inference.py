@@ -1,6 +1,6 @@
 ﻿from pathlib import Path
 import numpy as np
-from src.preprocessing import Preprocessor, load_json, FEATURE_COLS, NUMERIC_COLS, BINARY_COLS, CATEGORICAL_COLS
+from src.preprocessing import Preprocessor, load_json, build_features, FEATURE_COLS, NUMERIC_COLS, BINARY_COLS, CATEGORICAL_COLS
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = ROOT / "models"
@@ -28,6 +28,7 @@ class ModelService:
         self.meta = None
         self.metrics = None
         self.sessions = {}
+        self.calibrators = {}
         self.baseline_payload = None
         self.base_values = {}
         self.load()
@@ -40,11 +41,25 @@ class ModelService:
         self.meta = load_json(meta_path) if meta_path.exists() else (self.preprocessor.meta() if self.preprocessor else None)
         self.metrics = load_json(metrics_path) if metrics_path.exists() else None
         self.sessions = {}
+        self.calibrators = {}
         if ort is not None:
             for name in ["fnn", "tabnet"]:
                 p = self.models_dir / f"{name}.onnx"
                 if p.exists():
                     self.sessions[name] = ort.InferenceSession(str(p), providers=["CPUExecutionProvider"])
+        # load calibrators if present
+        try:
+            import joblib
+            for name in ["fnn", "tabnet", "xgboost", "random_forest"]:
+                cp = self.models_dir / f"calibrator_{name}.joblib"
+                if cp.exists():
+                    self.calibrators[name] = joblib.load(cp)
+            # generic fallback
+            g = self.models_dir / "calibrator.joblib"
+            if g.exists() and "fnn" not in self.calibrators:
+                self.calibrators["fnn"] = joblib.load(g)
+        except Exception:
+            pass
         self._build_baseline()
         self._compute_base_values()
 
@@ -53,6 +68,13 @@ class ModelService:
         return sorted(self.sessions.keys())
 
     def threshold_for(self, model_name):
+        cal = self.calibrators.get(model_name)
+        if cal is not None and self.metrics:
+            calib = self.metrics.get("calibration") or {}
+            if calib.get("model") == model_name and calib.get("thr_cal") is not None:
+                return float(calib["thr_cal"])
+            if self.metrics.get("thr_cal") is not None:
+                return float(self.metrics["thr_cal"])
         if self.metrics and model_name in self.metrics.get("models", {}):
             t = self.metrics["models"][model_name].get("threshold")
             if t is not None:
@@ -95,54 +117,20 @@ class ModelService:
         return 0.18
 
     def sanitize_payload(self, payload):
-        # normalize/derive fields; never trust conflicting derived values
+        # normalize/derive fields via single source of truth
         p = dict(payload or {})
-        # coerce numerics
-        for c in ["Term", "NoEmp", "CreateJob", "RetainedJob", "GrAppv", "SBA_Appv", "UrbanRural"]:
-            if c in p and p[c] != "":
-                try:
-                    p[c] = float(p[c])
-                except Exception:
-                    pass
-        # ints where appropriate
-        for c in ["Term", "NoEmp", "CreateJob", "RetainedJob"]:
-            if c in p:
-                try:
-                    p[c] = int(float(p[c]))
-                except Exception:
-                    pass
-        for c in ["GrAppv", "SBA_Appv"]:
-            if c in p:
-                try:
-                    p[c] = float(p[c])
-                except Exception:
-                    pass
-        # derived
-        term = float(p.get("Term", 0) or 0)
-        gr = float(p.get("GrAppv", 0) or 0)
-        sba = float(p.get("SBA_Appv", 0) or 0)
-        if gr > 0:
-            p["SBA_Portion"] = max(0.0, min(1.5, sba / gr))
-        else:
-            try:
-                p["SBA_Portion"] = float(p.get("SBA_Portion", 0) or 0)
-            except Exception:
-                p["SBA_Portion"] = 0.0
-        p["RealEstate"] = 1 if term >= 240 else 0
-        state = str(p.get("State", "Unknown") or "Unknown").strip().upper()
-        bank = str(p.get("BankState", "Unknown") or "Unknown").strip().upper()
-        p["SameState"] = 1 if (state == bank and state != "UNKNOWN" and state != "") else 0
-        # normalize categoricals
-        for c in ["State", "BankState", "Sector", "NewExist", "UrbanRural", "RevLineCr", "LowDoc"]:
-            if c in p and p[c] is not None:
-                p[c] = str(p[c]).strip()
-        # franchise as int
-        if "IsFranchise" in p:
-            try:
-                p["IsFranchise"] = int(float(p["IsFranchise"]))
-            except Exception:
-                p["IsFranchise"] = 0
-        return p
+        # pass through raw-like fields; build_features handles coercion/derivation
+        try:
+            import pandas as pd
+            df = build_features(pd.DataFrame([p]))
+            row = df.iloc[0].to_dict()
+        except Exception:
+            row = dict(p)
+        clean = {}
+        for c in NUMERIC_COLS + BINARY_COLS + CATEGORICAL_COLS:
+            clean[c] = row.get(c, p.get(c))
+        # keep any extra user fields harmlessly out of model input; return feature payload
+        return clean
 
     def _prepare(self, payload):
         if self.preprocessor is None:
@@ -170,6 +158,13 @@ class ModelService:
             feed[sess.get_inputs()[0].name] = np.concatenate([x_num, x_cat.astype(np.float32)], axis=1)
         out = sess.run(None, feed)[0]
         prob = float(np.array(out).reshape(-1)[0])
+        # calibrate if calibrator exists
+        cal = self.calibrators.get(model_name)
+        if cal is not None:
+            try:
+                prob = float(cal.predict([prob])[0])
+            except Exception:
+                pass
         return max(0.0, min(1.0, prob))
 
     def band_for(self, prob, threshold):

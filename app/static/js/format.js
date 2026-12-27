@@ -2,6 +2,7 @@
 const fmtInt = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 const fmt1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmt2 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt3 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const fmtPct = (v, digits=0) => new Intl.NumberFormat('id-ID', { style:'percent', minimumFractionDigits:digits, maximumFractionDigits:digits }).format(v);
 const fmtPctNum = (v, digits=0) => { // v is 0-1
   const n = v * 100;

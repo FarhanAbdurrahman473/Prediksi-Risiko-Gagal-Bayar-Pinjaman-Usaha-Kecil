@@ -104,7 +104,12 @@ td:nth-child(3){width:34%}
 .scale-l{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--mute)}
 
 /* Matriks kebingungan */
+.cm-picker{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
+.cm-picker select{padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font:500 12px var(--font)}
 .cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px}
+.roc-img{display:block;width:100%;height:auto;border-radius:8px}
+.auc-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.auc-grid b{display:block;color:var(--navy);font-size:15px}
 .cm .h{display:flex;align-items:center;justify-content:center;padding:2px 4px;text-align:center;font-size:11px;color:var(--mute)}
 .cell{padding:14px 6px;border-radius:12px;text-align:center}
 .cell b{display:block;font-size:18px;font-weight:600;line-height:1.3}
