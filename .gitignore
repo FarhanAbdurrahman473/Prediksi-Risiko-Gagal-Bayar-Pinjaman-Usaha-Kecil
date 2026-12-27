@@ -20,7 +20,6 @@ data/*
 models/*.pt
 models/*.pth
 models/tabnet_*.zip
-reports/figures/*.png
 dashboard design/
 .DS_Store
 Thumbs.db
