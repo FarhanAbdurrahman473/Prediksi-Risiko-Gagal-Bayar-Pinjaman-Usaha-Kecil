@@ -575,7 +575,7 @@ Content-Type: application/json
 
 ## 🌐 Live Demo
 
-- Live demo: *Belum tersedia. Tambahkan tautan setelah deployment.*
+- Live demo: [https://galbay.withnisya.my.id/](https://galbay.withnisya.my.id/)
 - Lokal: `http://127.0.0.1:5000`
 - Dokumentasi Flask: [flask.palletsprojects.com](https://flask.palletsprojects.com/)
 
